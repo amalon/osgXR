@@ -24,6 +24,7 @@ set(osgXR_HEADERS
     include/osgXR/MirrorSettings
     include/osgXR/OpenXRDisplay
     include/osgXR/Pose
+    include/osgXR/PoseVelocity
     include/osgXR/Settings
     include/osgXR/Space
     include/osgXR/SubImage
@@ -78,6 +79,7 @@ set(osgXR_SRCS
     Object.cpp
     OpenXRDisplay.cpp
     Pose.cpp
+    PoseVelocity.cpp
     Settings.cpp
     Space.cpp
     Subaction.cpp
