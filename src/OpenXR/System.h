@@ -101,6 +101,13 @@ class System
             return _foveatedRendering;
         }
 
+        bool getHandTracking() const
+        {
+            if (!_readProperties)
+                getProperties();
+            return _handTracking;
+        }
+
         class ViewConfiguration
         {
 
@@ -391,6 +398,7 @@ class System
         mutable bool _positionTracking{false};
         mutable bool _userPresence{false};
         mutable bool _foveatedRendering{false};
+        mutable bool _handTracking{false};
 
         // View configurations
         mutable bool _readViewConfigurations{false};

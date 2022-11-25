@@ -722,6 +722,7 @@ class XRState : public OpenXR::EventHandler
         std::shared_ptr<Extension::Private> _extDepthInfo;
         std::shared_ptr<Extension::Private> _extDepthUtils;
         std::shared_ptr<Extension::Private> _extUserPresence;
+        std::shared_ptr<Extension::Private> _extHandTracking;
         std::shared_ptr<Extension::Private> _extVisibilityMask;
         std::shared_ptr<Extension::Private> _extVarjoQuadViews;
         std::shared_ptr<Extension::Private> _extVarjoFoveatedRendering;

@@ -30,6 +30,14 @@ void System::getProperties() const
         properties.next = &foveatedRenderingProperties;
     }
 
+    XrSystemHandTrackingPropertiesEXT handTrackingProperties;
+    bool instanceHandTracking = _instance->supportsHandTracking();
+    if (instanceHandTracking) {
+        handTrackingProperties.type = XR_TYPE_SYSTEM_HAND_TRACKING_PROPERTIES_EXT;
+        handTrackingProperties.next = properties.next;
+        properties.next = &handTrackingProperties;
+    }
+
     if (check(xrGetSystemProperties(getXrInstance(), _systemId, &properties),
               "get OpenXR system properties"))
     {
@@ -40,6 +48,8 @@ void System::getProperties() const
             _userPresence = userPresenceProperties.supportsUserPresence;
         if (instanceFoveatedRendering)
             _foveatedRendering = foveatedRenderingProperties.supportsFoveatedRendering;
+        if (instanceHandTracking)
+            _handTracking = handTrackingProperties.supportsHandTracking;
     }
 
     _readProperties = true;

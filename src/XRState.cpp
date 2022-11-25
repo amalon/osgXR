@@ -993,6 +993,7 @@ XRState::UpResult XRState::upInstance()
     _extDepthInfo = enableExtension(XR_KHR_COMPOSITION_LAYER_DEPTH_EXTENSION_NAME);
     _extDepthUtils = enableExtension(XR_EXT_DEBUG_UTILS_EXTENSION_NAME);
     _extUserPresence = enableExtension(XR_EXT_USER_PRESENCE_EXTENSION_NAME);
+    _extHandTracking = enableExtension(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     _extVisibilityMask = enableExtension(XR_KHR_VISIBILITY_MASK_EXTENSION_NAME);
     _extVarjoQuadViews = enableExtension(XR_VARJO_QUAD_VIEWS_EXTENSION_NAME);
     _extVarjoFoveatedRendering = enableExtension(XR_VARJO_FOVEATED_RENDERING_EXTENSION_NAME);
