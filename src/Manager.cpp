@@ -236,6 +236,11 @@ bool Manager::recenter()
     return _state->recenterLocalSpace();
 }
 
+XRState *Manager::_getXrState()
+{
+    return _state;
+}
+
 void Manager::_setupMirrors()
 {
     // init each mirror in the queue

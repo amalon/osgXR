@@ -263,10 +263,7 @@ class OSGXR_EXPORT Manager : public osgViewer::ViewConfig
             return _settings.get();
         }
 
-        XRState *_getXrState()
-        {
-            return _state;
-        }
+        XRState *_getXrState();
 
         void _setupMirrors();
 
@@ -280,6 +277,10 @@ class OSGXR_EXPORT Manager : public osgViewer::ViewConfig
 
         std::list<osg::ref_ptr<Mirror> > _mirrorQueue;
         osg::ref_ptr<XRState> _state;
+
+        // Copying not permitted
+        Manager(const Manager &copy) = delete;
+        Manager &operator =(const Manager &) = delete;
 };
 
 }
