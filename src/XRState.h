@@ -458,6 +458,9 @@ class XRState : public OpenXR::EventHandler
         /// Remove a composition layer
         void removeCompositionLayer(CompositionLayer::Private *layer);
 
+        /// Indicate that composition layers may have been reordered.
+        void reorderCompositionLayers();
+
         /// Find whether state has changed since last call, and reset.
         bool checkAndResetStateChanged();
 
@@ -703,7 +706,6 @@ class XRState : public OpenXR::EventHandler
         std::set<Space::Private *> _spaces;
 
         // Composition layers
-        bool _compositionLayersUpdated;
         std::list<CompositionLayer::Private *> _compositionLayers;
 
         /// Current state of OpenXR initialization.

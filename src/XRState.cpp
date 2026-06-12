@@ -52,7 +52,6 @@ XRState::XRState(Settings *settings, Manager *manager) :
     _visibilityMaskLeft(0),
     _visibilityMaskRight(0),
     _actionsUpdated(false),
-    _compositionLayersUpdated(false),
     _currentState(VRSTATE_DISABLED),
     _downState(VRSTATE_MAX),
     _upState(VRSTATE_DISABLED),
@@ -585,7 +584,7 @@ void XRState::syncActionSetup()
 void XRState::addCompositionLayer(CompositionLayer::Private *layer)
 {
     _compositionLayers.push_back(layer);
-    _compositionLayersUpdated = true;
+    reorderCompositionLayers();
 }
 
 void XRState::removeCompositionLayer(CompositionLayer::Private *layer)
@@ -593,10 +592,12 @@ void XRState::removeCompositionLayer(CompositionLayer::Private *layer)
     auto it = std::find(_compositionLayers.begin(), _compositionLayers.end(),
                         layer);
     if (it != _compositionLayers.end())
-    {
         _compositionLayers.erase(it);
-        _compositionLayersUpdated = true;
-    }
+}
+
+void XRState::reorderCompositionLayers()
+{
+    _compositionLayers.sort(CompositionLayer::Private::compareOrder);
 }
 
 bool XRState::checkAndResetStateChanged()
@@ -1208,13 +1209,6 @@ XRState::UpResult XRState::upSession()
             break;
     }
 
-    // Finally set up other composition layers
-    // Ensure layers are sorted
-    if (_compositionLayersUpdated)
-    {
-        _compositionLayersUpdated = false;
-        _compositionLayers.sort(CompositionLayer::Private::compareOrder);
-    }
     // Set up all layers
     for (auto *layer: _compositionLayers)
         layer->setup(_session);

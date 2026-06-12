@@ -38,7 +38,11 @@ bool CompositionLayer::Private::getVisible() const
 void CompositionLayer::Private::setOrder(int order)
 {
     _order = order;
-    // FIXME reorder
+
+    // Trigger a re-sort
+    XRState *state = _state.get();
+    if (state)
+        state->reorderCompositionLayers();
 }
 
 int CompositionLayer::Private::getOrder() const
