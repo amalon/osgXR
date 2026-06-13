@@ -2268,13 +2268,7 @@ void XRState::releaseGLObjects(osg::State *state)
 
 void XRState::swapBuffersImplementation(osg::GraphicsContext* gc)
 {
-    // Submit rendered frame to compositor
-    //m_device->submitFrame();
-
     endFrame(gc->getState()->getFrameStamp());
-
-    // Blit mirror texture to backbuffer
-    //m_device->blitMirrorTexture(gc);
 
     // Run the default system swapBufferImplementation
     gc->swapBuffersImplementation();
