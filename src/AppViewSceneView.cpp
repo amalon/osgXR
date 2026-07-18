@@ -352,7 +352,8 @@ void AppViewSceneView::updateSlave(osg::View &view,
                     View::Callback *cb = getCallback();
                     if (cb)
                     {
-                        XRState::AppSubView subview(_state->getView(viewIndex), viewOffsetInv, projMat);
+                        XRState::AppSubView subview(_state->getView(viewIndex),
+                                                    -1, viewOffsetInv, projMat);
                         cb->updateSubView(this, eye, subview);
                     }
                 }

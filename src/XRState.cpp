@@ -273,6 +273,43 @@ XRState::XRView::~XRView()
 {
 }
 
+unsigned int XRState::XRView::getViewType() const
+{
+    unsigned int ret = 0;
+    switch (_state->_viewConfig)
+    {
+    case ViewConfiguration::VIEW_CONFIGURATION_MONO:
+        ret |= View::SubView::SUBVIEW_MONO_BIT;
+        break;
+    case ViewConfiguration::VIEW_CONFIGURATION_QUAD:
+        if (_viewIndex & 0x2)
+            ret |= View::SubView::SUBVIEW_INSET_BIT;
+        // fall-through
+    case ViewConfiguration::VIEW_CONFIGURATION_STEREO:
+        if (_viewIndex & 0x1)
+            ret |= View::SubView::SUBVIEW_RIGHT_BIT;
+        else
+            ret |= View::SubView::SUBVIEW_LEFT_BIT;
+        // fall-through
+    default:
+        break;
+    }
+    return ret;
+}
+
+int XRState::XRView::getParentViewIndex() const
+{
+    switch (_state->_viewConfig)
+    {
+    case ViewConfiguration::VIEW_CONFIGURATION_QUAD:
+        if (_viewIndex & 0x2)
+            return _viewIndex & 0x1;
+        // fall-through
+    default:
+        return -1;
+    }
+}
+
 void XRState::XRView::endFrame(OpenXR::Session::Frame *frame)
 {
     // Double check images are released
@@ -292,12 +329,24 @@ void XRState::XRView::endFrame(OpenXR::Session::Frame *frame)
 }
 
 XRState::AppSubView::AppSubView(XRState::XRView *xrView,
+                                int parentSubView,
                                 const osg::Matrix &viewMatrix,
                                 const osg::Matrix &projectionMatrix) :
     _xrView(xrView),
+    _parentSubView(parentSubView),
     _viewMatrix(viewMatrix),
     _projectionMatrix(projectionMatrix)
 {
+}
+
+unsigned int XRState::AppSubView::getViewType() const
+{
+    return _xrView->getViewType();
+}
+
+int XRState::AppSubView::getParentSubView() const
+{
+    return _parentSubView;
 }
 
 unsigned int XRState::AppSubView::getArrayIndex() const

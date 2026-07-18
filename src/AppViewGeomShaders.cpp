@@ -326,7 +326,16 @@ void AppViewGeomShaders::updateSlave(osg::View &view,
                     if (cb)
                     {
                         XRState::XRView *xrView = _state->getView(viewIndex);
-                        XRState::AppSubView subview(xrView, masterViewOffsetInv, projMat);
+                        // Look for the parent view in this AppView
+                        int parentView = xrView->getParentViewIndex();
+                        int parentSubView = -1;
+                        if (parentView >= 0)
+                            for (unsigned int i = 0; i < _viewIndices.size(); ++i)
+                                if (_viewIndices[i] == (uint32_t)parentView)
+                                    parentSubView = i;
+                        XRState::AppSubView subview(xrView, parentSubView,
+                                                    masterViewOffsetInv,
+                                                    projMat);
                         cb->updateSubView(this, i, subview);
                     }
                 }

@@ -172,7 +172,9 @@ void AppViewSlaveCams::updateSlave(osg::View &view, osg::View::Slave &slave,
                 View::Callback *cb = getCallback();
                 if (cb)
                 {
-                    XRState::AppSubView subview(_state->getView(_viewIndex), viewOffsetInv, projectionMatrix);
+                    XRState::AppSubView subview(_state->getView(_viewIndex), -1,
+                                                viewOffsetInv,
+                                                projectionMatrix);
                     cb->updateSubView(this, 0, subview);
                 }
             }

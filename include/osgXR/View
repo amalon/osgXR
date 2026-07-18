@@ -104,6 +104,27 @@ class OSGXR_EXPORT View : public osg::Referenced
                 {
                     double x, y, w, h;
                 };
+                enum ViewType {
+                    SUBVIEW_MONO_BIT = 0x1,
+                    SUBVIEW_LEFT_BIT = 0x2,
+                    SUBVIEW_RIGHT_BIT = 0x4,
+                    SUBVIEW_INSET_BIT = 0x8,
+
+                    SUBVIEW_LEFT_EYE = SUBVIEW_LEFT_BIT,
+                    SUBVIEW_RIGHT_EYE = SUBVIEW_RIGHT_BIT,
+                    SUBVIEW_LEFT_EYE_INSET = SUBVIEW_LEFT_BIT | SUBVIEW_INSET_BIT,
+                    SUBVIEW_RIGHT_EYE_INSET = SUBVIEW_RIGHT_BIT | SUBVIEW_INSET_BIT,
+                };
+                /// Get the type of view this subview is for.
+                virtual unsigned int getViewType() const = 0;
+                /**
+                 * Get the index of the parent subview (or -1).
+                 * An inset subview is wholly contained within its parent
+                 * subview, with matching view matrices.
+                 * E.g. the parent of each eye inset is the corresponding eye
+                 * view it is contained within.
+                 */
+                virtual int getParentSubView() const = 0;
                 /// Get the array index / layer this MVR view uses in the FBO.
                 virtual unsigned int getArrayIndex() const = 0;
                 /// Get the viewport in pixels this MVR view uses in the FBO.

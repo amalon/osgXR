@@ -146,6 +146,9 @@ class XRState : public OpenXR::EventHandler
                     return _swapchainSubImage;
                 }
 
+                unsigned int getViewType() const;
+                int getParentViewIndex() const;
+
                 void endFrame(OpenXR::Session::Frame *frame);
 
             protected:
@@ -161,10 +164,13 @@ class XRState : public OpenXR::EventHandler
         {
             public:
                 AppSubView(XRView *xrView,
+                           int parentSubView,
                            const osg::Matrix &viewMatrix,
                            const osg::Matrix &projectionMatrix);
 
                 // Inherited from View::SubView
+                unsigned int getViewType() const override;
+                int getParentSubView() const override;
                 unsigned int getArrayIndex() const override;
                 Viewport getViewport() const override;
                 const osg::Matrix &getViewMatrix() const override;
@@ -172,6 +178,7 @@ class XRState : public OpenXR::EventHandler
 
             protected:
                 XRView *_xrView;
+                int _parentSubView;
 
                 osg::Matrix _viewMatrix;
                 osg::Matrix _projectionMatrix;
