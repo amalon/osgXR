@@ -135,11 +135,6 @@ class XRState : public OpenXR::EventHandler
                 // GL context must be current (for XRFramebuffer)
                 virtual ~XRView();
 
-                bool valid() const
-                {
-                    return _swapchainSubImage.valid();
-                }
-
                 osg::ref_ptr<XRSwapchain> getSwapchain()
                 {
                     return static_cast<XRSwapchain *>(_swapchainSubImage.getSwapchainGroup().get());
