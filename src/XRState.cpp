@@ -50,6 +50,7 @@ static const XrViewConfigurationType viewConfigurationMapping[Settings::VIEW_CON
     (XrViewConfigurationType)0, // AUTOMATIC
     XR_VIEW_CONFIGURATION_TYPE_PRIMARY_MONO,
     XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,
+    XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO_WITH_FOVEATED_INSET,
 };
 static XrViewConfigurationType toXr(Settings::ViewConfiguration viewConf)
 {
@@ -927,6 +928,7 @@ XRState::UpResult XRState::upInstance()
     _extDepthUtils = enableExtension(XR_EXT_DEBUG_UTILS_EXTENSION_NAME);
     _extUserPresence = enableExtension(XR_EXT_USER_PRESENCE_EXTENSION_NAME);
     _extVisibilityMask = enableExtension(XR_KHR_VISIBILITY_MASK_EXTENSION_NAME);
+    _extVarjoQuadViews = enableExtension(XR_VARJO_QUAD_VIEWS_EXTENSION_NAME);
 
     // Enable any enabled extensions that are supported
     for (auto &extension: _enabledExtensions)
@@ -1424,8 +1426,8 @@ struct ModePriority
         PRIORITY_VRMODE_SHIFT    = PRIORITY_SWAPCHAIN_SHIFT + 2,
         PRIORITY_VRMODE_MASK     = 0x3,
         PRIORITY_VIEWCONF_SHIFT  = PRIORITY_VRMODE_SHIFT + 2,
-        PRIORITY_VIEWCONF_MASK   = 0x1,
-        PRIORITY_PREF_SHIFT      = PRIORITY_VIEWCONF_SHIFT + 1,
+        PRIORITY_VIEWCONF_MASK   = 0x3,
+        PRIORITY_PREF_SHIFT      = PRIORITY_VIEWCONF_SHIFT + 2,
         PRIORITY_PREF_MASK       = 0x3,
     };
     // Priority order, high to low
@@ -1436,9 +1438,11 @@ struct ModePriority
         PREF_NONE = 3,
     } Preference;
     // Priority order, high to low
-    static constexpr Settings::ViewConfiguration viewConfMapping[2] = {
+    static constexpr Settings::ViewConfiguration viewConfMapping[4] = {
+        Settings::VIEW_CONFIGURATION_QUAD,
         Settings::VIEW_CONFIGURATION_STEREO,
         Settings::VIEW_CONFIGURATION_MONO,
+        Settings::VIEW_CONFIGURATION_MONO, // safely repeat for empty slot
     };
     // Priority order, high to low
     static constexpr Settings::VRMode vrMapping[4] = {
@@ -1535,6 +1539,7 @@ struct ModePriority
         switch (rhs.getViewConfiguration()) {
         case Settings::VIEW_CONFIGURATION_MONO:   viewconfName = "mono";   break;
         case Settings::VIEW_CONFIGURATION_STEREO: viewconfName = "stereo"; break;
+        case Settings::VIEW_CONFIGURATION_QUAD:   viewconfName = "quad";   break;
         default:                                  viewconfName = "UNK";    break;
         }
         const char * vrmodeName = nullptr;
@@ -1614,6 +1619,10 @@ void XRState::chooseMode(Settings::ViewConfiguration *outViewConf,
         MODE_PRIORITY(STEREO, GEOMETRY_SHADERS, LAYERED),
         MODE_PRIORITY(STEREO, GEOMETRY_SHADERS, SINGLE),
         MODE_PRIORITY(STEREO, OVR_MULTIVIEW, LAYERED),
+
+        MODE_PRIORITY(QUAD, GEOMETRY_SHADERS, LAYERED),
+        MODE_PRIORITY(QUAD, GEOMETRY_SHADERS, SINGLE),
+        MODE_PRIORITY(QUAD, OVR_MULTIVIEW, LAYERED),
 
 #undef MODE_PRIORITY
     };

@@ -226,6 +226,13 @@ class OSGXR_EXPORT Settings : public osg::Referenced
             VIEW_CONFIGURATION_MONO,
             /// Two views (left and right eyes).
             VIEW_CONFIGURATION_STEREO,
+            /**
+             * Four views (left and right eyes, and foveated insets in each).
+             * The inset FOV angles may change according to eye tracking,
+             * and the normalized viewports may also be dynamic, changing
+             * resolution between frames without buffer reallocation.
+             */
+            VIEW_CONFIGURATION_QUAD,
 
             VIEW_CONFIGURATION_COUNT
         } ViewConfiguration;

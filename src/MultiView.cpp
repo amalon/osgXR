@@ -262,6 +262,7 @@ MultiView *MultiView::create(const OpenXR::Session *session)
     case XR_VIEW_CONFIGURATION_TYPE_PRIMARY_MONO:
         return new MultiViewMono();
     case XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO:
+    case XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO_WITH_FOVEATED_INSET:
         return new MultiViewMultiple();
     default:
         return nullptr;
