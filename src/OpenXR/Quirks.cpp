@@ -9,8 +9,14 @@
 
 #ifdef OSGXR_USE_X11
 #define USING_X11 1
-#else
+#define USING_X11_GLX 1
+#endif
+
+#ifndef USING_X11
 #define USING_X11 0
+#endif
+#ifndef USING_X11_GLX
+#define USING_X11_GLX 0
 #endif
 
 using namespace osgXR::OpenXR;
@@ -36,29 +42,29 @@ void Quirks::probe(Instance *instance)
 #define MATCH_MONADO   "Monado"
 #define MATCH_STEAMVR  "SteamVR"
 
-        // As of 2021-12-16 Monado expects the GL context to be current.
+        // As of 2021-12-16 Monado expects the GLX context to be current.
         // See https://gitlab.freedesktop.org/monado/monado/-/issues/145
         // Fixed by https://gitlab.freedesktop.org/monado/monado/-/merge_requests/1216
-        QUIRK(QUIRK_GL_CONTEXT_IGNORED,
-              USING_X11,
+        QUIRK(QUIRK_GLX_CONTEXT_IGNORED,
+              USING_X11_GLX,
               MATCH_MONADO, MIN_XR_VERSION, XR_MAKE_VERSION(21, 0, 0),
               " (https://gitlab.freedesktop.org/monado/monado/-/issues/145)"),
 
-        // Prior to around 1.16.2 SteamVR linux_v1.14 switched context but
+        // Prior to around 1.16.2 SteamVR linux_v1.14 switched GLX context but
         // didn't restore. Until 1.26.2 the SteamVR runtimeVersion was
         // unfortunately fairly useless (always reporting 0.1.0), so quirk is
         // enabled until 1.26.2.
-        QUIRK(QUIRK_GL_CONTEXT_CHANGED,
-              USING_X11,
+        QUIRK(QUIRK_GLX_CONTEXT_CHANGED,
+              USING_X11_GLX,
               MATCH_STEAMVR, MIN_XR_VERSION, XR_MAKE_VERSION(0, 1, 0),
               ""),
 
-        // Since around SteamVR 1.16.2 and until around 1.25.1, the GL context
+        // Since around SteamVR 1.16.2 and until around 1.25.1, the GLX context
         // is cleared by various calls. Until 1.26.2 the SteamVR runtimeVersion
         // was unfortunately fairly useless (always reporting 0.1.0), so quirk
         // is enabled on all versions until 1.26.2.
-        QUIRK(QUIRK_GL_CONTEXT_CLEARED,
-              USING_X11,
+        QUIRK(QUIRK_GLX_CONTEXT_CLEARED,
+              USING_X11_GLX,
               MATCH_STEAMVR, XR_MAKE_VERSION(0, 1, 0), XR_MAKE_VERSION(0, 1, 0),
               " (https://github.com/ValveSoftware/SteamVR-for-Linux/issues/421)"),
 

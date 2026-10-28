@@ -184,30 +184,30 @@ class Session : public osg::Referenced
         // Operations
 
         /**
-         * Check whether the session's GLX context is current.
+         * Check whether the session's GL context is current.
          * This is intended for internal use only by the functions below.
-         * @return whether the session's GLX context is current.
+         * @return whether the session's GL context is current.
          */
         bool checkCurrent() const;
 
         /**
-         * Make the GLX context current.
-         * This makes the GLX context current to workaround broken XR runtimes.
+         * Make the GL context current.
+         * This makes the GL context current to workaround broken XR runtimes.
          * It should be used to ensure the context is current before XR calls
-         * affected by QUIRK_GL_CONTEXT_IGNORED if shouldSwitchContext()
+         * affected by QUIRK_GLX_CONTEXT_IGNORED if shouldSwitchContext()
          * (because the XR runtime will fail to do so), and to restore the
-         * context after XR calls affected by QUIRK_GL_CONTEXT_CLEARED if
+         * context after XR calls affected by QUIRK_GLX_CONTEXT_CLEARED if
          * shouldRestoreContext() or getRestoreAction() == CONTEXT_RESTORE
          * (because the XR runtime will have explicitly released the context).
          */
         void makeCurrent() const;
         /**
-         * Release the GLX context so that none is current.
-         * This makes no GLX context current to workaround broken XR runtimes.
+         * Release the GL context so that none is current.
+         * This makes no GL context current to workaround broken XR runtimes.
          * It should be used release the switched context after XR calls
-         * affected by QUIRK_GL_CONTEXT_IGNORED if shouldSwitchContext()
+         * affected by QUIRK_GLX_CONTEXT_IGNORED if shouldSwitchContext()
          * (because we had to call makeCurrent() before the call), and after XR
-         * calls affected by QUIRK_GL_CONTEXT_CHANGED if getRestoreAction() ==
+         * calls affected by QUIRK_GLX_CONTEXT_CHANGED if getRestoreAction() ==
          * CONTEXT_RELEASE (because the XR runtime failed to do so).
          */
         void releaseContext() const;
@@ -227,7 +227,7 @@ class Session : public osg::Referenced
         } ContextAction;
 
         /**
-         * Find whether for an XR call affected by QUIRK_GL_CONTEXT_IGNORED it
+         * Find whether for an XR call affected by QUIRK_GLX_CONTEXT_IGNORED it
          * is necessary to switch the context prior to the XR call with
          * makeCurrent(), and also release it afterwards with releaseContext.
          * @return true if the context should be switched and released,
@@ -235,23 +235,23 @@ class Session : public osg::Referenced
          */
         bool shouldSwitchContext() const
         {
-            return _instance->getQuirk(QUIRK_GL_CONTEXT_IGNORED) &&
+            return _instance->getQuirk(QUIRK_GLX_CONTEXT_IGNORED) &&
                    !checkCurrent();
         }
         /**
-         * Find whether for an XR call affected by QUIRK_GL_CONTEXT_CLEARED it
+         * Find whether for an XR call affected by QUIRK_GLX_CONTEXT_CLEARED it
          * is necessary to restore the context after the XR call.
          * @return true if the context should be restored after,
          *         false otherwise.
          */
         bool shouldRestoreContext() const
         {
-            return _instance->getQuirk(QUIRK_GL_CONTEXT_CLEARED) &&
+            return _instance->getQuirk(QUIRK_GLX_CONTEXT_CLEARED) &&
                    checkCurrent();
         }
         /**
          * Find what GL context action to perform after an XR call affected by
-         * QUIRK_GL_CONTEXT_CLEARED or QUIRK_GL_CONTEXT_CHANGED.
+         * QUIRK_GLX_CONTEXT_CLEARED or QUIRK_GLX_CONTEXT_CHANGED.
          * @return CONTEXT_RESTORE if the runtime may clear the context and it
          *                         will need restoring.
          *         CONTEXT_RELEASE if the runtime may change the context and
@@ -260,8 +260,8 @@ class Session : public osg::Referenced
          */
         ContextAction getRestoreAction() const
         {
-            bool cleared = _instance->getQuirk(QUIRK_GL_CONTEXT_CLEARED);
-            bool changed = _instance->getQuirk(QUIRK_GL_CONTEXT_CHANGED);
+            bool cleared = _instance->getQuirk(QUIRK_GLX_CONTEXT_CLEARED);
+            bool changed = _instance->getQuirk(QUIRK_GLX_CONTEXT_CHANGED);
             if (cleared || changed)
             {
                 bool current = checkCurrent();

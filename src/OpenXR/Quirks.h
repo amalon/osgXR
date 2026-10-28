@@ -20,7 +20,7 @@ typedef enum Quirk {
      * - xrCreateSession
      * - xrCreateSwapchain
      */
-    QUIRK_GL_CONTEXT_IGNORED = 0,
+    QUIRK_GLX_CONTEXT_IGNORED = 0,
 
     /**
      * This quirk indicates that the GLX context may be switched but not
@@ -28,7 +28,7 @@ typedef enum Quirk {
      * The affected calls are:
      * - xrCreateSwapchain
      */
-    QUIRK_GL_CONTEXT_CHANGED,
+    QUIRK_GLX_CONTEXT_CHANGED,
 
     /**
      * This quirk indicates that the GLX context may be unconditionally cleared
@@ -40,7 +40,7 @@ typedef enum Quirk {
      * - xrReleaseSwapchainImage
      * - xrEndFrame
      */
-    QUIRK_GL_CONTEXT_CLEARED,
+    QUIRK_GLX_CONTEXT_CLEARED,
 
     /**
      * This quirk indicates that osgXR should avoid destroying the XR instance
