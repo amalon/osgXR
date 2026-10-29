@@ -45,6 +45,26 @@
 
 using namespace osgXR;
 
+// Map between Settings::ViewConfiguration and XrViewCOnfigurationType
+static const XrViewConfigurationType viewConfigurationMapping[Settings::VIEW_CONFIGURATION_COUNT] = {
+    (XrViewConfigurationType)0, // AUTOMATIC
+    XR_VIEW_CONFIGURATION_TYPE_PRIMARY_MONO,
+    XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,
+};
+static XrViewConfigurationType toXr(Settings::ViewConfiguration viewConf)
+{
+    if ((unsigned int)viewConf >= Settings::VIEW_CONFIGURATION_COUNT)
+        viewConf = Settings::VIEW_CONFIGURATION_AUTOMATIC;
+    return viewConfigurationMapping[(unsigned int)viewConf];
+}
+static Settings::ViewConfiguration fromXr(XrViewConfigurationType viewConf)
+{
+    for (unsigned int i = 0; i < Settings::VIEW_CONFIGURATION_COUNT; ++i)
+        if (viewConfigurationMapping[i] == viewConf)
+            return (Settings::ViewConfiguration)i;
+    return Settings::VIEW_CONFIGURATION_AUTOMATIC;
+}
+
 XRState::XRState(Settings *settings, Manager *manager) :
     _settings(settings),
     _settingsCopy(*settings),
@@ -511,7 +531,8 @@ void XRState::syncSettings()
         // Recreate instance
         setDownState(VRSTATE_DISABLED);
     else if (diff & (Settings::DIFF_FORM_FACTOR |
-                     Settings::DIFF_BLEND_MODE))
+                     Settings::DIFF_BLEND_MODE |
+                     Settings::DIFF_VIEW_CONFIGURATION))
         // Reread system
         setDownState(VRSTATE_INSTANCE);
     else if (diff & (Settings::DIFF_DEPTH_INFO |
@@ -951,8 +972,6 @@ XRState::UpResult XRState::upSystem()
 
     // Update needed settings that may have changed
     _settingsCopy.setFormFactor(_settings->getFormFactor());
-    _settingsCopy.setPreferredEnvBlendModeMask(_settings->getPreferredEnvBlendModeMask());
-    _settingsCopy.setAllowedEnvBlendModeMask(_settings->getAllowedEnvBlendModeMask());
 
     // Get OpenXR system for chosen form factor
 
@@ -970,26 +989,71 @@ XRState::UpResult XRState::upSystem()
     if (!_system)
         return supported ? UP_LATER : UP_ABORT;
 
-    // Choose the first supported view configuration
-
+    // Check for at least one supported view configuration
+    // We'll choose one in upSession()
+    bool foundViewConfig = false;
     for (const auto &viewConfig: _system->getViewConfigurations())
     {
-        switch (viewConfig.getType())
+        if (fromXr(viewConfig.getType()) != Settings::VIEW_CONFIGURATION_AUTOMATIC)
         {
-            case XR_VIEW_CONFIGURATION_TYPE_PRIMARY_MONO:
-            case XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO:
-                _chosenViewConfig = &viewConfig;
-                break;
-            default:
-                break;
-        }
-        if (_chosenViewConfig)
+            foundViewConfig = true;
             break;
+        }
     }
-    if (!_chosenViewConfig)
+    if (!foundViewConfig)
     {
         OSG_WARN << "osgXR: No supported view configuration" << std::endl;
         _system = nullptr;
+        return UP_ABORT;
+    }
+
+    return UP_SUCCESS;
+}
+
+XRState::DownResult XRState::downSystem()
+{
+    _system = nullptr;
+    _instance->invalidateSystem(_formFactor);
+    return DOWN_SUCCESS;
+}
+
+XRState::UpResult XRState::upSession()
+{
+    assert(_system);
+    assert(!_session.valid());
+
+    if (!_window.valid() || !_view.valid())
+        // Maybe window & view haven't been initialized yet
+        return UP_SOON;
+
+    // Update needed settings that may have changed
+    _settingsCopy.setDepthInfo(_settings->getDepthInfo());
+    _settingsCopy.setVisibilityMask(_settings->getVisibilityMask());
+    _settingsCopy.setPreferredEnvBlendModeMask(_settings->getPreferredEnvBlendModeMask());
+    _settingsCopy.setAllowedEnvBlendModeMask(_settings->getAllowedEnvBlendModeMask());
+    _settingsCopy.setPreferredViewConfigurationMask(_settings->getPreferredViewConfigurationMask());
+    _settingsCopy.setAllowedViewConfigurationMask(_settings->getAllowedViewConfigurationMask());
+    _settingsCopy.setPreferredVRModeMask(_settings->getPreferredVRModeMask());
+    _settingsCopy.setAllowedVRModeMask(_settings->getAllowedVRModeMask());
+    _settingsCopy.setPreferredSwapchainModeMask(_settings->getPreferredSwapchainModeMask());
+    _settingsCopy.setAllowedSwapchainModeMask(_settings->getAllowedSwapchainModeMask());
+    _settingsCopy.setPreferredRGBEncodingMask(_settings->getPreferredRGBEncodingMask());
+    _settingsCopy.setAllowedRGBEncodingMask(_settings->getAllowedRGBEncodingMask());
+    _settingsCopy.setPreferredDepthEncodingMask(_settings->getPreferredDepthEncodingMask());
+    _settingsCopy.setAllowedDepthEncodingMask(_settings->getAllowedDepthEncodingMask());
+    _settingsCopy.setRGBBits(_settings->getRGBBits());
+    _settingsCopy.setAlphaBits(_settings->getAlphaBits());
+    _settingsCopy.setDepthBits(_settings->getDepthBits());
+    _settingsCopy.setStencilBits(_settings->getStencilBits());
+
+    // Choose a view configuration, VR mode, and swapchain mode
+    chooseMode(&_viewConfig, &_vrMode, &_swapchainMode);
+
+    XrViewConfigurationType xrViewConfig = toXr(_viewConfig);
+    _chosenViewConfig = _system->getViewConfiguration(xrViewConfig);
+    if (!_chosenViewConfig)
+    {
+        OSG_WARN << "osgXR: No supported view configuration" << std::endl;
         return UP_ABORT;
     }
 
@@ -1014,46 +1078,9 @@ XRState::UpResult XRState::upSystem()
     if (_chosenEnvBlendMode == XR_ENVIRONMENT_BLEND_MODE_MAX_ENUM)
     {
         OSG_WARN << "osgXR: No supported environment blend mode" << std::endl;
-        _system = nullptr;
         return UP_ABORT;
     }
 
-    return UP_SUCCESS;
-}
-
-XRState::DownResult XRState::downSystem()
-{
-    _system = nullptr;
-    _instance->invalidateSystem(_formFactor);
-    return DOWN_SUCCESS;
-}
-
-XRState::UpResult XRState::upSession()
-{
-    assert(_system);
-    assert(!_session.valid());
-
-    if (!_window.valid() || !_view.valid())
-        // Maybe window & view haven't been initialized yet
-        return UP_SOON;
-
-    chooseMode(&_vrMode, &_swapchainMode);
-
-    // Update needed settings that may have changed
-    _settingsCopy.setDepthInfo(_settings->getDepthInfo());
-    _settingsCopy.setVisibilityMask(_settings->getVisibilityMask());
-    _settingsCopy.setPreferredVRModeMask(_settings->getPreferredVRModeMask());
-    _settingsCopy.setAllowedVRModeMask(_settings->getAllowedVRModeMask());
-    _settingsCopy.setPreferredSwapchainModeMask(_settings->getPreferredSwapchainModeMask());
-    _settingsCopy.setAllowedSwapchainModeMask(_settings->getAllowedSwapchainModeMask());
-    _settingsCopy.setPreferredRGBEncodingMask(_settings->getPreferredRGBEncodingMask());
-    _settingsCopy.setAllowedRGBEncodingMask(_settings->getAllowedRGBEncodingMask());
-    _settingsCopy.setPreferredDepthEncodingMask(_settings->getPreferredDepthEncodingMask());
-    _settingsCopy.setAllowedDepthEncodingMask(_settings->getAllowedDepthEncodingMask());
-    _settingsCopy.setRGBBits(_settings->getRGBBits());
-    _settingsCopy.setAlphaBits(_settings->getAlphaBits());
-    _settingsCopy.setDepthBits(_settings->getDepthBits());
-    _settingsCopy.setStencilBits(_settings->getStencilBits());
     _useDepthInfo = _settingsCopy.getDepthInfo();
     _useVisibilityMask = _settingsCopy.getVisibilityMask();
 
@@ -1291,13 +1318,20 @@ bool XRState::dropSessionCheck()
     return true;
 }
 
-bool XRState::validateMode(VRMode vrMode, SwapchainMode swapchainMode,
+bool XRState::validateMode(Settings::ViewConfiguration viewConfig,
+                           VRMode vrMode,
+                           SwapchainMode swapchainMode,
                            std::vector<const char *> &outErrors) const
 {
     osg::State *state = _window->getState();
     unsigned int contextID = state->getContextID();
 
     outErrors.clear();
+
+    XrViewConfigurationType xrViewConfig = toXr(viewConfig);
+    auto *viewConfigInfo = _system->getViewConfiguration(xrViewConfig);
+    if (!viewConfigInfo)
+        outErrors.push_back("OpenXR: View configuration unsupported");
 
     if (vrMode == Settings::VRMODE_SLAVE_CAMERAS)
     {
@@ -1307,14 +1341,15 @@ bool XRState::validateMode(VRMode vrMode, SwapchainMode swapchainMode,
     }
     else if (vrMode == Settings::VRMODE_SCENE_VIEW)
     {
-        auto &views = _chosenViewConfig->getViews();
-        if (_chosenViewConfig->getType() != XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO)
-            outErrors.push_back("OpenXR: XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO required");
-        else if (views.size() != 2)
-            outErrors.push_back("OpenXR: View count must be 2");
-        else if (views[0].getRecommendedWidth() != views[1].getRecommendedWidth() ||
-                 views[0].getRecommendedHeight() != views[1].getRecommendedHeight())
-            outErrors.push_back("OpenXR: Views must have matching recommended widths and heights");
+        if (viewConfigInfo)
+        {
+            auto &views = viewConfigInfo->getViews();
+            if (views.size() != 2)
+                outErrors.push_back("OpenXR: View count must be 2");
+            else if (views[0].getRecommendedWidth() != views[1].getRecommendedWidth() ||
+                     views[0].getRecommendedHeight() != views[1].getRecommendedHeight())
+                outErrors.push_back("OpenXR: Views must have matching recommended widths and heights");
+        }
     }
     else if (vrMode == Settings::VRMODE_GEOMETRY_SHADERS)
     {
@@ -1353,15 +1388,23 @@ struct ModePriority
         PRIORITY_SWAPCHAIN_MASK  = 0x3,
         PRIORITY_VRMODE_SHIFT    = PRIORITY_SWAPCHAIN_SHIFT + 2,
         PRIORITY_VRMODE_MASK     = 0x3,
-        PRIORITY_PREF_SHIFT      = PRIORITY_VRMODE_SHIFT + 2,
+        PRIORITY_VIEWCONF_SHIFT  = PRIORITY_VRMODE_SHIFT + 2,
+        PRIORITY_VIEWCONF_MASK   = 0x1,
+        PRIORITY_PREF_SHIFT      = PRIORITY_VIEWCONF_SHIFT + 1,
         PRIORITY_PREF_MASK       = 0x3,
     };
     // Priority order, high to low
     typedef enum {
         PREF_1ST  = 0,
         PREF_2ND  = 1,
-        PREF_NONE = 2,
+        PREF_3RD  = 2,
+        PREF_NONE = 3,
     } Preference;
+    // Priority order, high to low
+    static constexpr Settings::ViewConfiguration viewConfMapping[2] = {
+        Settings::VIEW_CONFIGURATION_STEREO,
+        Settings::VIEW_CONFIGURATION_MONO,
+    };
     // Priority order, high to low
     static constexpr Settings::VRMode vrMapping[4] = {
         Settings::VRMODE_OVR_MULTIVIEW,
@@ -1377,14 +1420,31 @@ struct ModePriority
         Settings::SWAPCHAIN_AUTOMATIC
     };
 
-    ModePriority(Settings::VRMode vrmode = Settings::VRMODE_SLAVE_CAMERAS,
+    ModePriority(Settings::ViewConfiguration viewconf = Settings::VIEW_CONFIGURATION_MONO,
+                 Settings::VRMode vrmode = Settings::VRMODE_SLAVE_CAMERAS,
                  Settings::SwapchainMode swapchainMode = Settings::SWAPCHAIN_MULTIPLE,
                  Preference pref = PREF_NONE) :
         priority(0)
     {
+        setViewConfiguration(viewconf);
         setVRMode(vrmode);
         setSwapchainMode(swapchainMode);
         setPreference(pref);
+    }
+
+    void setViewConfiguration(Settings::ViewConfiguration mode)
+    {
+        for (unsigned int i = 0; i <= PRIORITY_VIEWCONF_MASK; ++i) {
+            if (viewConfMapping[i] == mode) {
+                priority &= ~(PRIORITY_VIEWCONF_MASK << PRIORITY_VIEWCONF_SHIFT);
+                priority |= i << PRIORITY_VIEWCONF_SHIFT;
+                return;
+            }
+        }
+    }
+    Settings::ViewConfiguration getViewConfiguration() const
+    {
+        return viewConfMapping[(priority >> PRIORITY_VIEWCONF_SHIFT) & PRIORITY_VIEWCONF_MASK];
     }
 
     void setVRMode(Settings::VRMode mode)
@@ -1436,6 +1496,12 @@ struct ModePriority
 
     friend std::ostream &operator << (std::ostream &ost, ModePriority rhs)
     {
+        const char * viewconfName = nullptr;
+        switch (rhs.getViewConfiguration()) {
+        case Settings::VIEW_CONFIGURATION_MONO:   viewconfName = "mono";   break;
+        case Settings::VIEW_CONFIGURATION_STEREO: viewconfName = "stereo"; break;
+        default:                                  viewconfName = "UNK";    break;
+        }
         const char * vrmodeName = nullptr;
         switch (rhs.getVRMode()) {
         case Settings::VRMODE_SLAVE_CAMERAS:    vrmodeName = "slave"; break;
@@ -1455,24 +1521,32 @@ struct ModePriority
         switch (rhs.getPreference()) {
         case ModePriority::PREF_1ST:  prefName = " (1st preference)"; break;
         case ModePriority::PREF_2ND:  prefName = " (2nd preference)"; break;
+        case ModePriority::PREF_3RD:  prefName = " (3rd preference)"; break;
         default:                      prefName = "";                  break;
         }
-        return ost << vrmodeName << "/" << swapchainName << prefName << std::hex
+        return ost << viewconfName << ":" << vrmodeName << "/" << swapchainName
+                   << prefName << std::hex
                    << " [0x" << (unsigned int)rhs.priority << "]" << std::dec;
     }
 };
 
 } // anon
 
-void XRState::chooseMode(VRMode *outVRMode,
+void XRState::chooseMode(Settings::ViewConfiguration *outViewConf,
+                         VRMode *outVRMode,
                          SwapchainMode *outSwapchainMode) const
 {
     // Determine modes preferred and allowed by the application
+    uint32_t appViewconfPrefMask = _settings->getPreferredViewConfigurationMask();
+    uint32_t appViewconfAllowMask = _settings->getAllowedViewConfigurationMask();
     uint32_t appModePrefMask = _settings->getPreferredVRModeMask();
     uint32_t appModeAllowMask = _settings->getAllowedVRModeMask();
     uint32_t appSwapchainPrefMask = _settings->getPreferredSwapchainModeMask();
     uint32_t appSwapchainAllowMask = _settings->getAllowedSwapchainModeMask();
     // Default allow masks
+    if (!appViewconfAllowMask || appViewconfAllowMask == (1u << Settings::VIEW_CONFIGURATION_AUTOMATIC))
+        appViewconfAllowMask |= (1u << Settings::VIEW_CONFIGURATION_MONO) |
+                                (1u << Settings::VIEW_CONFIGURATION_STEREO);
     if (!appModeAllowMask || appModeAllowMask == (1u << Settings::VRMODE_AUTOMATIC))
         appModeAllowMask |= (1u << Settings::VRMODE_SLAVE_CAMERAS) |
                             (1u << Settings::VRMODE_SCENE_VIEW);
@@ -1480,6 +1554,8 @@ void XRState::chooseMode(VRMode *outVRMode,
         appSwapchainAllowMask = (1u << Settings::SWAPCHAIN_MULTIPLE) |
                                 (1u << Settings::SWAPCHAIN_SINGLE);
     // Preferring automatic prefers all allowed masks
+    if (appViewconfPrefMask & (1u << Settings::VIEW_CONFIGURATION_AUTOMATIC))
+        appViewconfPrefMask |= appViewconfAllowMask;
     if (appModePrefMask & (1u << Settings::VRMODE_AUTOMATIC))
         appModePrefMask |= appModeAllowMask;
     if (appSwapchainPrefMask & (1u << Settings::SWAPCHAIN_AUTOMATIC))
@@ -1488,34 +1564,45 @@ void XRState::chooseMode(VRMode *outVRMode,
     // A set is used to automatically sort modes by priority, with a fallback
     // always present
     std::set<ModePriority> modePriorities;
-    modePriorities.insert(ModePriority(Settings::VRMODE_SLAVE_CAMERAS,
-                                       Settings::SWAPCHAIN_MULTIPLE));
+    modePriorities.insert(ModePriority());
     // Insert prioritised modes into the priority set
     static const ModePriority modesValid[] = {
-        ModePriority(Settings::VRMODE_SLAVE_CAMERAS, Settings::SWAPCHAIN_MULTIPLE),
-        ModePriority(Settings::VRMODE_SLAVE_CAMERAS, Settings::SWAPCHAIN_LAYERED),
-        ModePriority(Settings::VRMODE_SLAVE_CAMERAS, Settings::SWAPCHAIN_SINGLE),
-        ModePriority(Settings::VRMODE_SCENE_VIEW, Settings::SWAPCHAIN_SINGLE),
-        ModePriority(Settings::VRMODE_GEOMETRY_SHADERS, Settings::SWAPCHAIN_LAYERED),
-        ModePriority(Settings::VRMODE_GEOMETRY_SHADERS, Settings::SWAPCHAIN_SINGLE),
-        ModePriority(Settings::VRMODE_OVR_MULTIVIEW, Settings::SWAPCHAIN_LAYERED),
+#define MODE_PRIORITY(VIEWCONF, VRMODE, SWAPCHAINMODE) \
+        ModePriority(Settings::VIEW_CONFIGURATION_##VIEWCONF, Settings::VRMODE_##VRMODE, Settings::SWAPCHAIN_##SWAPCHAINMODE)
+
+        MODE_PRIORITY(MONO, SLAVE_CAMERAS, MULTIPLE),
+
+        MODE_PRIORITY(STEREO, SLAVE_CAMERAS, MULTIPLE),
+        MODE_PRIORITY(STEREO, SLAVE_CAMERAS, LAYERED),
+        MODE_PRIORITY(STEREO, SLAVE_CAMERAS, SINGLE),
+        MODE_PRIORITY(STEREO, SCENE_VIEW, SINGLE),
+        MODE_PRIORITY(STEREO, GEOMETRY_SHADERS, LAYERED),
+        MODE_PRIORITY(STEREO, GEOMETRY_SHADERS, SINGLE),
+        MODE_PRIORITY(STEREO, OVR_MULTIVIEW, LAYERED),
+
+#undef MODE_PRIORITY
     };
     for (ModePriority mode : modesValid)
     {
+        uint32_t viewconfMask = 1u << mode.getViewConfiguration();
         uint32_t modeMask = 1u << mode.getVRMode();
         uint32_t swapchainMask = 1u << mode.getSwapchainMode();
-        if (appModeAllowMask & modeMask &&
+        if (appViewconfAllowMask & viewconfMask &&
+            appModeAllowMask & modeMask &&
             appSwapchainAllowMask & swapchainMask)
         {
-            if (appModePrefMask & modeMask &&
-                appSwapchainPrefMask & swapchainMask)
-            {
-                mode.setPreference(ModePriority::PREF_1ST);
-            }
-            else if (appModePrefMask & modeMask ||
-                     appSwapchainPrefMask & swapchainMask)
-            {
-                mode.setPreference(ModePriority::PREF_2ND);
+            unsigned int mismatches = 0;
+            if (!(appViewconfPrefMask & viewconfMask))
+                ++mismatches;
+            if (!(appModePrefMask & modeMask))
+                ++mismatches;
+            if (!(appSwapchainPrefMask & swapchainMask))
+                ++mismatches;
+            switch (mismatches) {
+            case 0: mode.setPreference(ModePriority::PREF_1ST); break;
+            case 1: mode.setPreference(ModePriority::PREF_2ND); break;
+            case 2: mode.setPreference(ModePriority::PREF_3RD); break;
+            default: break;
             }
             modePriorities.insert(mode);
         }
@@ -1526,7 +1613,8 @@ void XRState::chooseMode(VRMode *outVRMode,
     std::vector<const char*> errors;
     for (ModePriority mode : modePriorities)
     {
-        if (validateMode(mode.getVRMode(), mode.getSwapchainMode(), errors))
+        if (validateMode(mode.getViewConfiguration(), mode.getVRMode(),
+                         mode.getSwapchainMode(), errors))
         {
             // This is the one
             OSG_WARN << "osgXR: Mode " << mode << " chosen" << std::endl;
@@ -1542,6 +1630,7 @@ void XRState::chooseMode(VRMode *outVRMode,
         }
     }
 
+    *outViewConf = chosenMode.getViewConfiguration();
     *outVRMode = chosenMode.getVRMode();
     *outSwapchainMode = chosenMode.getSwapchainMode();
 }

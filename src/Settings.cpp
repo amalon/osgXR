@@ -18,6 +18,8 @@ Settings::Settings() :
     _formFactor(HEAD_MOUNTED_DISPLAY),
     _preferredEnvBlendModeMask(0),
     _allowedEnvBlendModeMask(0),
+    _preferredViewConfigurationMask(0),
+    _allowedViewConfigurationMask(0),
     _preferredVRModeMask(0),
     _allowedVRModeMask(0),
     _preferredSwapchainModeMask(0),
@@ -62,6 +64,9 @@ unsigned int Settings::_diff(const Settings &other) const
     if (_preferredEnvBlendModeMask != other._preferredEnvBlendModeMask ||
         _allowedEnvBlendModeMask != other._allowedEnvBlendModeMask)
         ret |= DIFF_BLEND_MODE;
+    if (_preferredViewConfigurationMask != other._preferredViewConfigurationMask ||
+        _allowedViewConfigurationMask != other._allowedViewConfigurationMask)
+        ret |= DIFF_VIEW_CONFIGURATION;
     if (_preferredVRModeMask != other._preferredVRModeMask ||
         _allowedVRModeMask != other._allowedVRModeMask)
         ret |= DIFF_VR_MODE;

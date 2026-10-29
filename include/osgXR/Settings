@@ -217,6 +217,77 @@ class OSGXR_EXPORT Settings : public osg::Referenced
             _allowedEnvBlendModeMask = allowedEnvBlendModeMask;
         }
 
+        /// View configuration types.
+        typedef enum ViewConfiguration
+        {
+            /// Choose automatically.
+            VIEW_CONFIGURATION_AUTOMATIC = 0,
+            /// A single view.
+            VIEW_CONFIGURATION_MONO,
+            /// Two views (left and right eyes).
+            VIEW_CONFIGURATION_STEREO,
+
+            VIEW_CONFIGURATION_COUNT
+        } ViewConfiguration;
+        /**
+         * Specify a preferred view configuration.
+         * The chosen view configuration is allowed for use, and will be chosen
+         * in preference to any other supported view configuration specified by
+         * allowViewConfiguration() if supported.
+         * @param viewConfiguration View configuration to prefer.
+         */
+        void preferViewConfiguration(ViewConfiguration viewConfiguration)
+        {
+            uint32_t mask = (1u << (unsigned int)viewConfiguration);
+            _preferredViewConfigurationMask |= mask;
+            _allowedViewConfigurationMask |= mask;
+        }
+        /**
+         * Specify an allowed view configuration.
+         * The chosen view configuration is allowed for use, and may be chosen
+         * if supported when none of the preferred view configurations specified
+         * by preferViewConfiguration() are supported.
+         * @param viewConfiguration view configuration to permit.
+         */
+        void allowViewConfiguration(ViewConfiguration viewConfiguration)
+        {
+            uint32_t mask = (1u << (unsigned int)viewConfiguration);
+            _allowedViewConfigurationMask |= mask;
+        }
+        /// Get the bitmask of preferred view configurations.
+        uint32_t getPreferredViewConfigurationMask() const
+        {
+            return _preferredViewConfigurationMask;
+        }
+        /// Set the bitmask of preferred view configurations.
+        void setPreferredViewConfigurationMask(uint32_t preferredViewConfigurations)
+        {
+            _preferredViewConfigurationMask = preferredViewConfigurations;
+        }
+        /// Get the bitmask of allowed view configurations.
+        uint32_t getAllowedViewConfigurationMask() const
+        {
+            return _allowedViewConfigurationMask;
+        }
+        /// Set the bitmask of allowed view configurations.
+        void setAllowedViewConfigurationMask(uint32_t allowedViewConfigurations)
+        {
+            _allowedViewConfigurationMask = allowedViewConfigurations;
+        }
+        /**
+         * Set the single view configuration to prefer.
+         * If the chosen @p viewConfiguration is allowed and supported it will
+         * be chosen in preference to other modes. This will not add
+         * @p viewConfiguration to the allow mask.
+         * @param viewConfiguration The single preferred view configuration to
+         *                          use.
+         */
+        void setViewConfiguration(ViewConfiguration viewConfiguration)
+        {
+            uint32_t mask = (1u << (unsigned int)viewConfiguration);
+            _preferredViewConfigurationMask = mask;
+        }
+
         /// Techniques for rendering multiple views.
         typedef enum VRMode
         {
@@ -637,24 +708,25 @@ class OSGXR_EXPORT Settings : public osg::Referenced
         // Internal APIs
 
         typedef enum {
-            DIFF_NONE             = 0,
-            DIFF_APP_INFO         = (1u << 0),
-            DIFF_VALIDATION_LAYER = (1u << 1),
-            DIFF_DEPTH_INFO       = (1u << 2),
-            DIFF_VISIBILITY_MASK  = (1u << 3),
-            DIFF_FORM_FACTOR      = (1u << 4),
-            DIFF_BLEND_MODE       = (1u << 5),
-            DIFF_VR_MODE          = (1u << 6),
-            DIFF_SWAPCHAIN_MODE   = (1u << 7),
-            DIFF_VIEW_ALIGN_MASK  = (1u << 8),
-            DIFF_RGB_ENCODING     = (1u << 9),
-            DIFF_DEPTH_ENCODING   = (1u << 10),
-            DIFF_RGB_BITS         = (1u << 11),
-            DIFF_ALPHA_BITS       = (1u << 12),
-            DIFF_DEPTH_BITS       = (1u << 13),
-            DIFF_STENCIL_BITS     = (1u << 14),
-            DIFF_MIRROR           = (1u << 15),
-            DIFF_SCALE            = (1u << 16),
+            DIFF_NONE                  = 0,
+            DIFF_APP_INFO              = (1u << 0),
+            DIFF_VALIDATION_LAYER      = (1u << 1),
+            DIFF_DEPTH_INFO            = (1u << 2),
+            DIFF_VISIBILITY_MASK       = (1u << 3),
+            DIFF_FORM_FACTOR           = (1u << 4),
+            DIFF_BLEND_MODE            = (1u << 5),
+            DIFF_VIEW_CONFIGURATION    = (1u << 6),
+            DIFF_VR_MODE               = (1u << 7),
+            DIFF_SWAPCHAIN_MODE        = (1u << 8),
+            DIFF_VIEW_ALIGN_MASK       = (1u << 9),
+            DIFF_RGB_ENCODING          = (1u << 10),
+            DIFF_DEPTH_ENCODING        = (1u << 11),
+            DIFF_RGB_BITS              = (1u << 12),
+            DIFF_ALPHA_BITS            = (1u << 13),
+            DIFF_DEPTH_BITS            = (1u << 14),
+            DIFF_STENCIL_BITS          = (1u << 15),
+            DIFF_MIRROR                = (1u << 16),
+            DIFF_SCALE                 = (1u << 17),
         } _ChangeMask;
 
         unsigned int _diff(const Settings &other) const;
@@ -678,6 +750,10 @@ class OSGXR_EXPORT Settings : public osg::Referenced
         // For choosing environment blend mode
         uint32_t _preferredEnvBlendModeMask;
         uint32_t _allowedEnvBlendModeMask;
+
+        // For choosing view configuration
+        uint32_t _preferredViewConfigurationMask;
+        uint32_t _allowedViewConfigurationMask;
 
         // For choosing VR mode
         uint32_t _preferredVRModeMask;

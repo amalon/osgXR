@@ -53,6 +53,7 @@ class Manager;
 class XRState : public OpenXR::EventHandler
 {
     public:
+        typedef Settings::ViewConfiguration ViewConfiguration;
         typedef Settings::VRMode VRMode;
         typedef Settings::SwapchainMode SwapchainMode;
 
@@ -544,20 +545,26 @@ class XRState : public OpenXR::EventHandler
 
         /**
          * Validate a particular VR and swapchain mode combination.
+         * @param[in]  viewConfig    View configuration.
          * @param[in]  vrMode        VR mode.
          * @param[in]  swapchainMode Swapchain mode.
          * @param[out] outErrors     Vector of error messages (cleared).
          * @return true on success, false on failure.
          */
-        bool validateMode(VRMode vrMode, SwapchainMode swapchainMode,
+        bool validateMode(Settings::ViewConfiguration viewConfig,
+                          VRMode vrMode,
+                          SwapchainMode swapchainMode,
                           std::vector<const char *> &outErrors) const;
         /**
          * Choose a VR and swapchain mode.
+         * @param[out] outViewConfig    Pointer to write chosen view
+         *                              configuration to.
          * @param[out] outVRMode        Pointer to write chosen VR mode to.
          * @param[out] outSwapchainMode Pointer to write chosen swapchain mode
          *                              to.
          */
-        void chooseMode(VRMode *outVRMode,
+        void chooseMode(Settings::ViewConfiguration *outViewConfig,
+                        VRMode *outVRMode,
                         SwapchainMode *outSwapchainMode) const;
 
         /**
@@ -745,6 +752,7 @@ class XRState : public OpenXR::EventHandler
         XrEnvironmentBlendMode _chosenEnvBlendMode{XR_ENVIRONMENT_BLEND_MODE_MAX_ENUM};
 
         // Session related
+        ViewConfiguration _viewConfig{ViewConfiguration::VIEW_CONFIGURATION_AUTOMATIC};
         VRMode _vrMode{VRMode::VRMODE_AUTOMATIC};
         SwapchainMode _swapchainMode{SwapchainMode::SWAPCHAIN_AUTOMATIC};
         osg::ref_ptr<OpenXR::Session> _session;

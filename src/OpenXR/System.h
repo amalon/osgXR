@@ -269,6 +269,7 @@ class System
 
         typedef std::vector<ViewConfiguration> ViewConfigurations;
         const ViewConfigurations &getViewConfigurations() const;
+        const ViewConfiguration *getViewConfiguration(XrViewConfigurationType type) const;
 
     protected:
 

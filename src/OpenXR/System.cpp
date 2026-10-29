@@ -131,3 +131,12 @@ const System::ViewConfigurations &System::getViewConfigurations() const
 
     return _viewConfigurations;
 }
+
+const System::ViewConfiguration *System::getViewConfiguration(XrViewConfigurationType type) const
+{
+    auto &viewConfigs = getViewConfigurations();
+    for (auto &viewConfig: viewConfigs)
+        if (viewConfig.getType() == type)
+            return &viewConfig;
+    return nullptr;
+}
