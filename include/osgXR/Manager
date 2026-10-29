@@ -134,6 +134,11 @@ class OSGXR_EXPORT Manager : public osgViewer::ViewConfig
          */
         bool supportsUserPresence() const;
 
+        /**
+         * Get a list of view configurations supported by the runtime.
+         */
+        std::vector<Settings::ViewConfiguration> getViewConfigurations() const;
+
         /// Get an extension object by name.
         osg::ref_ptr<Extension> getExtension(const std::string &name);
 

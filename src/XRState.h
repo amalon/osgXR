@@ -187,6 +187,8 @@ class XRState : public OpenXR::EventHandler
         bool hasVisibilityMaskExtension() const;
         bool supportsUserPresence() const;
 
+        std::vector<Settings::ViewConfiguration> getViewConfigurations() const;
+
         XrVersion getApiVersion() const
         {
             if (_currentState < VRSTATE_INSTANCE)

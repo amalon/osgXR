@@ -523,6 +523,22 @@ bool XRState::supportsUserPresence() const
     return _system->getUserPresence();
 }
 
+std::vector<Settings::ViewConfiguration> XRState::getViewConfigurations() const
+{
+    std::vector<Settings::ViewConfiguration> ret;
+    if (_currentState >= VRSTATE_SYSTEM)
+    {
+        for (const auto &viewConfig: _system->getViewConfigurations())
+        {
+            auto viewConf = fromXr(viewConfig.getType());
+            if (viewConf != Settings::VIEW_CONFIGURATION_AUTOMATIC)
+                ret.push_back(viewConf);
+        }
+
+    }
+    return ret;
+}
+
 void XRState::syncSettings()
 {
     unsigned int diff = _settingsCopy._diff(*_settings.get());

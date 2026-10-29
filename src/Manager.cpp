@@ -136,6 +136,11 @@ bool Manager::supportsUserPresence() const
     return _state->supportsUserPresence();
 }
 
+std::vector<Settings::ViewConfiguration> Manager::getViewConfigurations() const
+{
+    return _state->getViewConfigurations();
+}
+
 osg::ref_ptr<Extension> Manager::getExtension(const std::string &name)
 {
     return new Extension(this, name);
