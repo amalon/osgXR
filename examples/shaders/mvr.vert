@@ -10,7 +10,7 @@
 OSGXR_VERT_GLOBAL
 #endif
 
-// May be used by mvr_prepare_vert_transform()
+// May be used by mvr_prepare_vert()
 uniform mat4 osg_ModelViewMatrix;
 uniform mat4 osg_ModelViewProjectionMatrix;
 
