@@ -135,7 +135,7 @@ class OSGXR_EXPORT Settings : public osg::Referenced
             return _visibilityMask;
         }
 
-        /// OpenXR system orm factors.
+        /// OpenXR system form factors.
         typedef enum FormFactor
         {
             /// A display mounted to the user's head.
@@ -286,7 +286,7 @@ class OSGXR_EXPORT Settings : public osg::Referenced
             _allowedVRModeMask = allowedModes;
         }
         /**
-         * Set the single preferred rendering technique to prefer.
+         * Set the single rendering technique to prefer.
          * If the chosen @p mode is allowed and supported it will be chosen in
          * preference to other modes. This will not add @p mode to the allow
          * mask.
