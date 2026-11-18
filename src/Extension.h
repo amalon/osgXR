@@ -83,10 +83,10 @@ class Extension::Private
         std::string _name;
         std::set<Extension *> _publics;
         std::set<std::shared_ptr<Private>> _dependencies;
-        bool _enabled;
+        bool _enabled{false};
 
         // cache
-        mutable bool _probed;
+        mutable bool _probed{false};
         mutable bool _available;
         mutable uint32_t _version;
 };

@@ -82,8 +82,8 @@ class Action : public osg::Referenced
         // Action data
         osg::ref_ptr<ActionSet> _actionSet;
         std::vector<XrPath> _subactionPaths;
-        XrActionCreateInfo _createInfo;
-        XrAction _action;
+        XrActionCreateInfo _createInfo{XR_TYPE_ACTION_CREATE_INFO};
+        XrAction _action{XR_NULL_HANDLE};
 };
 
 /// Base action state for inputs.
@@ -121,8 +121,8 @@ class ActionStateBase : public osg::Referenced
         osg::ref_ptr<Action> _action;
         osg::ref_ptr<Session> _session;
         Path _subactionPath;
-        bool _valid;
-        unsigned int _syncCount;
+        bool _valid{false};
+        unsigned int _syncCount{0};
 };
 
 /// All action states have an isActive field.

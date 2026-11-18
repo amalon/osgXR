@@ -30,7 +30,7 @@ class XRRealizeOperation : public osg::GraphicsOperation
         OpenThreads::Mutex _mutex;
         osg::ref_ptr<XRState> _state;
         osgViewer::View *_view;
-        bool _realized;
+        bool _realized{false};
 };
 
 } // osgXR

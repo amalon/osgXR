@@ -79,7 +79,7 @@ class DebugUtilsMessenger : public osg::Referenced
         // Messenger data
         osg::ref_ptr<Instance> _instance;
         osg::ref_ptr<DebugUtilsCallback> _callback;
-        XrDebugUtilsMessengerEXT _messenger;
+        XrDebugUtilsMessengerEXT _messenger{XR_NULL_HANDLE};
 };
 
 } // osgXR::OpenXR

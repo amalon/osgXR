@@ -75,7 +75,7 @@ class Action::Private
         osg::ref_ptr<ActionSet> _actionSet;
         std::set<std::shared_ptr<Subaction::Private>> _subactions;
 
-        bool _updated;
+        bool _updated{true};
         osg::ref_ptr<OpenXR::Action> _action;
 };
 

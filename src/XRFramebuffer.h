@@ -55,16 +55,16 @@ class XRFramebuffer : public osg::Referenced
         uint32_t _arrayIndex;
         GLint _textureFormat;
         GLint _depthFormat;
-        GLint _fallbackDepthFormat;
+        GLint _fallbackDepthFormat{GL_DEPTH_COMPONENT16};
 
-        GLuint _fbo;
+        GLuint _fbo{0};
         GLuint _texture;
         GLuint _depthTexture;
 
-        bool _generated;
-        bool _boundTexture;
-        bool _boundDepthTexture;
-        bool _deleteDepthTexture;
+        bool _generated{false};
+        bool _boundTexture{false};
+        bool _boundDepthTexture{false};
+        bool _deleteDepthTexture{false};
 };
 
 } // osgXR

@@ -132,7 +132,7 @@ class Space : public osg::Referenced
 
             protected:
 
-                XrSpaceLocationFlags _flags;
+                XrSpaceLocationFlags _flags{0};
                 osg::Quat _orientation;
                 osg::Vec3f _position;
         };
@@ -143,7 +143,7 @@ class Space : public osg::Referenced
     protected:
 
         osg::observer_ptr<Session> _session;
-        XrSpace _space;
+        XrSpace _space{XR_NULL_HANDLE};
 };
 
 } // osgXR::OpenXR

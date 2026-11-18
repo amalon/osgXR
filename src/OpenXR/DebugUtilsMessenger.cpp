@@ -42,8 +42,7 @@ void DebugUtilsCallback::writeCreateInfo(DebugUtilsCallback::CreateInfo *createI
 DebugUtilsMessenger::DebugUtilsMessenger(Instance *instance,
                                          DebugUtilsCallback *callback)
 : _instance(instance),
-  _callback(callback),
-  _messenger(XR_NULL_HANDLE)
+  _callback(callback)
 {
     XrDebugUtilsMessengerCreateInfoEXT createInfo;
     callback->writeCreateInfo(&createInfo);

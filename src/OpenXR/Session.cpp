@@ -32,7 +32,7 @@ Session::Session(System *system,
     _instance(system->getInstance()),
     _system(system)
 {
-    XrSessionCreateInfo createInfo = { XR_TYPE_SESSION_CREATE_INFO };
+    XrSessionCreateInfo createInfo{ XR_TYPE_SESSION_CREATE_INFO };
     createInfo.systemId = getXrSystemId();
 
     // Get OpenGL graphics requirements
@@ -533,11 +533,7 @@ Session::Frame::Frame(osg::ref_ptr<Session> session, XrFrameState *frameState) :
     _session(session),
     _time(frameState->predictedDisplayTime),
     _period(frameState->predictedDisplayPeriod),
-    _shouldRender(frameState->shouldRender),
-    _osgFrameNumber(0),
-    _locatedViews(false),
-    _begun(false),
-    _envBlendMode(XR_ENVIRONMENT_BLEND_MODE_MAX_ENUM)
+    _shouldRender(frameState->shouldRender)
 {
 }
 
@@ -548,7 +544,7 @@ Session::Frame::~Frame()
 void Session::Frame::locateViews()
 {
     // Get view locations
-    XrViewLocateInfo locateInfo = { XR_TYPE_VIEW_LOCATE_INFO };
+    XrViewLocateInfo locateInfo{ XR_TYPE_VIEW_LOCATE_INFO };
     locateInfo.viewConfigurationType = _session->getViewConfiguration()->getType();
     locateInfo.displayTime = _time;
     locateInfo.space = getLocalSpace()->getXrSpace();

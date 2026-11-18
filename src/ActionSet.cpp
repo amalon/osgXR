@@ -15,9 +15,7 @@ using namespace osgXR;
 // Internal API
 
 ActionSet::Private::Private(XRState *state) :
-    _state(state),
-    _priority(0),
-    _updated(true)
+    _state(state)
 {
     state->addActionSet(this);
 }

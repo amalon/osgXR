@@ -21,11 +21,6 @@ class CompositionLayer : public osg::Referenced
 {
     public:
 
-        CompositionLayer() :
-            _layerFlags(0)
-        {
-        }
-
         virtual ~CompositionLayer()
         {
         }
@@ -52,7 +47,7 @@ class CompositionLayer : public osg::Referenced
 
     protected:
 
-        XrCompositionLayerFlags _layerFlags;
+        XrCompositionLayerFlags _layerFlags{0};
         osg::ref_ptr<Space>     _space;
 };
 
@@ -89,8 +84,7 @@ class CompositionLayerQuad : public CompositionLayer
 {
     public:
 
-        CompositionLayerQuad() :
-            _layer{ XR_TYPE_COMPOSITION_LAYER_QUAD }
+        CompositionLayerQuad()
         {
             _layer.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
             _layer.subImage.swapchain = XR_NULL_HANDLE;
@@ -155,7 +149,7 @@ class CompositionLayerQuad : public CompositionLayer
 
     protected:
 
-        mutable XrCompositionLayerQuad _layer;
+        mutable XrCompositionLayerQuad _layer{ XR_TYPE_COMPOSITION_LAYER_QUAD };
 };
 
 } // osgXR::OpenXR

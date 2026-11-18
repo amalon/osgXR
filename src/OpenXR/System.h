@@ -93,9 +93,7 @@ class System
 
                 ViewConfiguration(const System *system, XrViewConfigurationType type) :
                     _system(system),
-                    _type(type),
-                    _readViews(false),
-                    _readEnvBlendModes(false)
+                    _type(type)
                 {
                 }
 
@@ -117,14 +115,7 @@ class System
                         };
 
                         /// Construct an empty view ready for tiling.
-                        View() :
-                            _recommendedWidth(0),
-                            _recommendedHeight(0),
-                            _recommendedSamples(1),
-                            _recommendedArraySize(0),
-                            _maxWidth(0),
-                            _maxHeight(0),
-                            _maxSamples(0)
+                        View()
                         {
                         }
 
@@ -136,10 +127,7 @@ class System
                             _recommendedWidth(recommendedWidth),
                             _recommendedHeight(recommendedHeight),
                             _recommendedSamples(recommendedSamples),
-                            _recommendedArraySize(recommendedArraySize),
-                            _maxWidth(0),
-                            _maxHeight(0),
-                            _maxSamples(0)
+                            _recommendedArraySize(recommendedArraySize)
                         {
                         }
 
@@ -245,13 +233,13 @@ class System
 
                     protected:
 
-                        uint32_t _recommendedWidth;
-                        uint32_t _recommendedHeight;
-                        uint32_t _recommendedSamples;
-                        uint32_t _recommendedArraySize;
-                        uint32_t _maxWidth;
-                        uint32_t _maxHeight;
-                        uint32_t _maxSamples;
+                        uint32_t _recommendedWidth{0};
+                        uint32_t _recommendedHeight{0};
+                        uint32_t _recommendedSamples{1};
+                        uint32_t _recommendedArraySize{0};
+                        uint32_t _maxWidth{0};
+                        uint32_t _maxHeight{0};
+                        uint32_t _maxSamples{0};
                 };
 
                 typedef std::vector<View> Views;
@@ -271,11 +259,11 @@ class System
                 XrViewConfigurationType _type;
 
                 // Views
-                mutable bool _readViews;
+                mutable bool _readViews{false};
                 mutable Views _views;
 
                 // Environment blend modes
-                mutable bool _readEnvBlendModes;
+                mutable bool _readEnvBlendModes{false};
                 mutable EnvBlendModes _envBlendModes;
         };
 
@@ -289,14 +277,14 @@ class System
         XrSystemId _systemId;
 
         // Properties
-        mutable char _systemName[XR_MAX_SYSTEM_NAME_SIZE] = {0};
-        mutable bool _readProperties = false;
-        mutable bool _orientationTracking = false;
-        mutable bool _positionTracking = false;
-        mutable bool _userPresence = false;
+        mutable char _systemName[XR_MAX_SYSTEM_NAME_SIZE]{};
+        mutable bool _readProperties{false};
+        mutable bool _orientationTracking{false};
+        mutable bool _positionTracking{false};
+        mutable bool _userPresence{false};
 
         // View configurations
-        mutable bool _readViewConfigurations = false;
+        mutable bool _readViewConfigurations{false};
         mutable ViewConfigurations _viewConfigurations;
 
 };

@@ -91,7 +91,7 @@ class InteractionProfile::Private
         };
         std::list<Binding> _bindings;
 
-        bool _updated;
+        bool _updated{true};
         osg::ref_ptr<OpenXR::InteractionProfile> _profile;
 };
 

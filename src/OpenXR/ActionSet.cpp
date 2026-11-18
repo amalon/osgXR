@@ -11,8 +11,7 @@ ActionSet::ActionSet(Instance *instance,
                      const std::string &name,
                      const std::string &localizedName,
                      uint32_t priority) :
-    _instance(instance),
-    _actionSet(XR_NULL_HANDLE)
+    _instance(instance)
 {
     XrActionSetCreateInfo createInfo{ XR_TYPE_ACTION_SET_CREATE_INFO };
     strncpy(createInfo.actionSetName, name.c_str(),

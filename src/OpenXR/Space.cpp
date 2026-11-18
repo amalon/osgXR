@@ -8,12 +8,11 @@
 
 using namespace osgXR::OpenXR;
 
-static const XrPosef poseIdentity = { { 0.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 0.0f } };
+static const XrPosef poseIdentity{ { 0.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 0.0f } };
 
 Space::Space(Session *session, XrReferenceSpaceType type,
              const Location &locInRefSpace) :
-    _session(session),
-    _space(XR_NULL_HANDLE)
+    _session(session)
 {
     // Attempt to create a reference space
     XrReferenceSpaceCreateInfo createInfo{ XR_TYPE_REFERENCE_SPACE_CREATE_INFO };
@@ -47,8 +46,7 @@ Space::Space(Session *session, XrReferenceSpaceType type) :
 
 Space::Space(Session *session, ActionPose *action,
              Path subactionPath) :
-    _session(session),
-    _space(XR_NULL_HANDLE)
+    _session(session)
 {
     // Action must be registered with OpenXR
     assert(action->valid());
@@ -77,8 +75,7 @@ bool Space::check(XrResult result, const char *actionMsg) const
     return _session->check(result, actionMsg);
 }
 
-Space::Location::Location() :
-    _flags(0)
+Space::Location::Location()
 {
 }
 

@@ -114,7 +114,7 @@ class Swapchain : public osg::Referenced
 
         // Session data
         osg::ref_ptr<Session> _session;
-        XrSwapchain _swapchain;
+        XrSwapchain _swapchain{XR_NULL_HANDLE};
         uint32_t _width;
         uint32_t _height;
         uint32_t _samples;
@@ -122,11 +122,11 @@ class Swapchain : public osg::Referenced
         int64_t _format;
 
         // Image OpenGL textures
-        mutable bool _readImageTextures;
+        mutable bool _readImageTextures{false};
         mutable ImageTextures _imageTextures;
         mutable std::vector<osg::ref_ptr<osg::Texture>> _imageOsgTextures;
 
-        mutable bool _released;
+        mutable bool _released{false};
 };
 
 } // osgXR::OpenXR

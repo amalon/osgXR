@@ -36,8 +36,7 @@ AppViewGeomShaders::AppViewGeomShaders(XRState *state,
                                        osgViewer::View *osgView) :
     AppView(state, window, osgView),
     _viewIndices(viewIndices),
-    _multiView(MultiView::create(state->getSession())),
-    _lastUpdate(0)
+    _multiView(MultiView::create(state->getSession()))
 {
     // Record how big MVR buffers should be
     XRState::XRView *xrView = _state->getView(_viewIndices[0]);

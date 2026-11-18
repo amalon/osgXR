@@ -48,25 +48,7 @@ using namespace osgXR;
 XRState::XRState(Settings *settings, Manager *manager) :
     _settings(settings),
     _settingsCopy(*settings),
-    _manager(manager),
-    _visibilityMaskLeft(0),
-    _visibilityMaskRight(0),
-    _actionsUpdated(false),
-    _currentState(VRSTATE_DISABLED),
-    _downState(VRSTATE_MAX),
-    _upState(VRSTATE_DISABLED),
-    _upDelay(0),
-    _probing(false),
-    _stateChanged(false),
-    _probed(false),
-    _useDepthInfo(false),
-    _useVisibilityMask(false),
-    _formFactor(XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY),
-    _system(nullptr),
-    _chosenViewConfig(nullptr),
-    _chosenEnvBlendMode(XR_ENVIRONMENT_BLEND_MODE_MAX_ENUM),
-    _vrMode(VRMode::VRMODE_AUTOMATIC),
-    _swapchainMode(SwapchainMode::SWAPCHAIN_AUTOMATIC)
+    _manager(manager)
 {
 }
 
@@ -82,11 +64,7 @@ XRState::XRSwapchain::XRSwapchain(XRState *state,
                            chosenRGBAFormat,
                            XR_SWAPCHAIN_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
                            chosenDepthFormat),
-    _state(state),
-    _forcedAlpha(-1.0f),
-    _numDrawPasses(0),
-    _drawPassesDone(0),
-    _imagesReady(false)
+    _state(state)
 {
     if (valid())
     {

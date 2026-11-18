@@ -135,8 +135,7 @@ AppViewSceneView::AppViewSceneView(XRState *state,
                                    osgViewer::GraphicsWindow *window,
                                    osgViewer::View *osgView) :
     AppView(state, window, osgView),
-    _viewIndices{viewIndices[0], viewIndices[1]},
-    _lastUpdate(0)
+    _viewIndices{viewIndices[0], viewIndices[1]}
 {
     // Create a DisplaySettings configured for side-by-side stereo
     _stereoDisplaySettings = new osg::DisplaySettings(*osg::DisplaySettings::instance().get());

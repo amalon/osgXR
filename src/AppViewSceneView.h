@@ -56,7 +56,7 @@ class AppViewSceneView : public AppView
 
         osg::ref_ptr<osg::DisplaySettings> _stereoDisplaySettings;
         uint32_t _viewIndices[2];
-        unsigned int _lastUpdate;
+        unsigned int _lastUpdate{0};
 
         // osgxr_ViewIndex
         osg::ref_ptr<osg::Uniform> _uniformViewIndex;

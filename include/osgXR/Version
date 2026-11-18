@@ -21,8 +21,7 @@ class OSGXR_EXPORT Version
         // Constructors
 
         /// Default constructor.
-        Version() :
-            _version(0)
+        Version()
         {
         }
 
@@ -111,7 +110,7 @@ class OSGXR_EXPORT Version
 
     protected:
 
-        uint64_t _version;
+        uint64_t _version{0};
 };
 
 }

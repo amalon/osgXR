@@ -25,8 +25,7 @@ InteractionProfile::Private::Private(InteractionProfile *pub,
     _pub(pub),
     _state(state),
     _vendor(vendor),
-    _type(type),
-    _updated(true)
+    _type(type)
 {
     state->addInteractionProfile(this);
 }

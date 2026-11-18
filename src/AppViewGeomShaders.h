@@ -45,7 +45,7 @@ class AppViewGeomShaders : public AppView
 
         std::vector<uint32_t> _viewIndices;
         osg::ref_ptr<MultiView> _multiView;
-        unsigned int _lastUpdate;
+        unsigned int _lastUpdate{0};
 
         // osgxr_transforms[]
         osg::ref_ptr<osg::Uniform> _uniformTransforms;

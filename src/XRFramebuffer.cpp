@@ -46,14 +46,8 @@ XRFramebuffer::XRFramebuffer(uint32_t width, uint32_t height,
     _arrayIndex(arrayIndex),
     _textureFormat(textureFormat),
     _depthFormat(depthFormat),
-    _fallbackDepthFormat(GL_DEPTH_COMPONENT16),
-    _fbo(0),
     _texture(texture),
-    _depthTexture(depthTexture),
-    _generated(false),
-    _boundTexture(false),
-    _boundDepthTexture(false),
-    _deleteDepthTexture(false)
+    _depthTexture(depthTexture)
 {
 }
 

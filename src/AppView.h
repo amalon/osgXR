@@ -138,18 +138,18 @@ class AppView : public View
                                    uint32_t width, uint32_t height,
                                    View::Flags flags);
 
-        bool _valid;
+        bool _valid{false};
 
         XRState *_state;
         std::map<osg::Camera*, View::Flags> _camFlags;
-        unsigned int _mvrWidth;
-        unsigned int _mvrHeight;
-        unsigned int _mvrViews;
+        unsigned int _mvrWidth{1024};
+        unsigned int _mvrHeight{768};
+        unsigned int _mvrViews{1};
         std::string _mvrViewIdGlobalStr;
-        std::string _mvrViewIdStr[3];
-        unsigned int _mvrCells;
-        unsigned int _mvrLayers;
-        unsigned int _mvrAttachmentFace;
+        std::string _mvrViewIdStr[3]{"0", "0", "0"};
+        unsigned int _mvrCells{1};
+        unsigned int _mvrLayers{1};
+        unsigned int _mvrAttachmentFace{0};
         std::string _mvrLayerStr[3];
 };
 

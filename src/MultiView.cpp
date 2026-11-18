@@ -45,8 +45,8 @@ class MultiViewMono : public MultiView
 
     protected:
 
-        XrPosef _pose = {};
-        XrFovf _fov = {};
+        XrPosef _pose{};
+        XrFovf _fov{};
 };
 
 class MultiViewMultiple : public MultiView

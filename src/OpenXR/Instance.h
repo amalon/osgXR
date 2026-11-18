@@ -104,9 +104,9 @@ class Instance : public osg::Referenced
         class Result
         {
             public:
-                XrResult result = XR_SUCCESS;
-                const char *action = nullptr;
-                char resultName[XR_MAX_RESULT_STRING_SIZE] = {};
+                XrResult result{XR_SUCCESS};
+                const char *action{nullptr};
+                char resultName[XR_MAX_RESULT_STRING_SIZE]{};
 
                 bool failed() const
                 {
@@ -244,7 +244,7 @@ class Instance : public osg::Referenced
     protected:
 
         // Setup data
-        bool _layerValidation = false;
+        bool _layerValidation{false};
         std::set<std::string> _extensions;
 
         // Default debug callback to configure
@@ -252,21 +252,21 @@ class Instance : public osg::Referenced
         osg::ref_ptr<DebugUtilsMessenger> _defaultDebugMessenger;
 
         // Instance data
-        XrInstance _instance = XR_NULL_HANDLE;
-        mutable bool _lost = false;
+        XrInstance _instance{XR_NULL_HANDLE};
+        mutable bool _lost{false};
         mutable Result _lastError;
-        XrVersion _apiVersion = 0;
+        XrVersion _apiVersion{0};
 
         // Extension functions
-        PFN_xrGetOpenGLGraphicsRequirementsKHR _xrGetOpenGLGraphicsRequirementsKHR = nullptr;
-        PFN_xrSetDebugUtilsObjectNameEXT _xrSetDebugUtilsObjectNameEXT = nullptr;
-        PFN_xrCreateDebugUtilsMessengerEXT _xrCreateDebugUtilsMessengerEXT = nullptr;
-        PFN_xrDestroyDebugUtilsMessengerEXT _xrDestroyDebugUtilsMessengerEXT = nullptr;
-        PFN_xrSubmitDebugUtilsMessageEXT _xrSubmitDebugUtilsMessageEXT = nullptr;
-        PFN_xrSessionBeginDebugUtilsLabelRegionEXT _xrSessionBeginDebugUtilsLabelRegionEXT = nullptr;
-        PFN_xrSessionEndDebugUtilsLabelRegionEXT _xrSessionEndDebugUtilsLabelRegionEXT = nullptr;
-        PFN_xrSessionInsertDebugUtilsLabelEXT _xrSessionInsertDebugUtilsLabelEXT = nullptr;
-        PFN_xrGetVisibilityMaskKHR _xrGetVisibilityMaskKHR = nullptr;
+        PFN_xrGetOpenGLGraphicsRequirementsKHR _xrGetOpenGLGraphicsRequirementsKHR{nullptr};
+        PFN_xrSetDebugUtilsObjectNameEXT _xrSetDebugUtilsObjectNameEXT{nullptr};
+        PFN_xrCreateDebugUtilsMessengerEXT _xrCreateDebugUtilsMessengerEXT{nullptr};
+        PFN_xrDestroyDebugUtilsMessengerEXT _xrDestroyDebugUtilsMessengerEXT{nullptr};
+        PFN_xrSubmitDebugUtilsMessageEXT _xrSubmitDebugUtilsMessageEXT{nullptr};
+        PFN_xrSessionBeginDebugUtilsLabelRegionEXT _xrSessionBeginDebugUtilsLabelRegionEXT{nullptr};
+        PFN_xrSessionEndDebugUtilsLabelRegionEXT _xrSessionEndDebugUtilsLabelRegionEXT{nullptr};
+        PFN_xrSessionInsertDebugUtilsLabelEXT _xrSessionInsertDebugUtilsLabelEXT{nullptr};
+        PFN_xrGetVisibilityMaskKHR _xrGetVisibilityMaskKHR{nullptr};
 
         // Instance properties
         XrInstanceProperties _properties;

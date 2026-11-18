@@ -111,12 +111,12 @@ class XRState : public OpenXR::EventHandler
                 typedef std::vector<osg::ref_ptr<XRFramebuffer> > FBVec;
                 FrameStampedVector<FBVec> _imageFramebuffers;
 
-                float _forcedAlpha;
+                float _forcedAlpha{-1.0f};
 
                 /// Number of expected draw passes.
-                unsigned int _numDrawPasses;
-                unsigned int _drawPassesDone;
-                bool _imagesReady;
+                unsigned int _numDrawPasses{0};
+                unsigned int _drawPassesDone{0};
+                bool _imagesReady{false};
         };
 
         /// Represents an OpenXR view
@@ -688,11 +688,11 @@ class XRState : public OpenXR::EventHandler
         std::set<std::shared_ptr<Extension::Private>> _enabledExtensions;
 
         // app configuration
-        osg::Node::NodeMask _visibilityMaskLeft;
-        osg::Node::NodeMask _visibilityMaskRight;
+        osg::Node::NodeMask _visibilityMaskLeft{0};
+        osg::Node::NodeMask _visibilityMaskRight{0};
 
         // Actions
-        bool _actionsUpdated;
+        bool _actionsUpdated{false};
         std::set<ActionSet::Private *> _actionSets;
         std::set<InteractionProfile::Private *> _interactionProfiles;
         std::map<std::string, std::weak_ptr<Subaction::Private>> _subactions;
@@ -704,19 +704,19 @@ class XRState : public OpenXR::EventHandler
         std::list<CompositionLayer::Private *> _compositionLayers;
 
         /// Current state of OpenXR initialization.
-        VRState _currentState;
+        VRState _currentState{VRSTATE_DISABLED};
         /// State of OpenXR initialisation to drop down to.
-        VRState _downState;
+        VRState _downState{VRSTATE_MAX};
         /// State of OpenXR initialisation to rise up to.
-        VRState _upState;
+        VRState _upState{VRSTATE_DISABLED};
         /// Number of attempts made to rise VR state.
-        unsigned int _upDelay;
+        unsigned int _upDelay{0};
         /// Whether probing should be kept active.
-        bool _probing;
+        bool _probing{false};
         /// Last read state as a user readable string.
         mutable std::string _stateString;
         /// Whether state has changed since the last update.
-        bool _stateChanged;
+        bool _stateChanged{false};
         /// Whether threading was in use prior to update().
         bool _wasThreading;
 
@@ -726,27 +726,27 @@ class XRState : public OpenXR::EventHandler
         osg::observer_ptr<osgViewer::View> _view;
 
         // Pre-Instance related
-        mutable bool _probed;
+        mutable bool _probed{false};
         mutable bool _hasValidationLayer;
         mutable bool _hasDepthInfoExtension;
         mutable bool _hasVisibilityMaskExtension;
 
         // Instance related
         osg::ref_ptr<OpenXR::Instance> _instance;
-        bool _useDepthInfo;
-        bool _useVisibilityMask;
+        bool _useDepthInfo{false};
+        bool _useVisibilityMask{false};
         OpenXR::Instance::Result _lastError;
         OpenXR::Instance::Result _lastRunError;
 
         // System related
-        XrFormFactor _formFactor;
-        OpenXR::System *_system;
-        const OpenXR::System::ViewConfiguration *_chosenViewConfig;
-        XrEnvironmentBlendMode _chosenEnvBlendMode;
+        XrFormFactor _formFactor{XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY};
+        OpenXR::System *_system{nullptr};
+        const OpenXR::System::ViewConfiguration *_chosenViewConfig{nullptr};
+        XrEnvironmentBlendMode _chosenEnvBlendMode{XR_ENVIRONMENT_BLEND_MODE_MAX_ENUM};
 
         // Session related
-        VRMode _vrMode;
-        SwapchainMode _swapchainMode;
+        VRMode _vrMode{VRMode::VRMODE_AUTOMATIC};
+        SwapchainMode _swapchainMode{SwapchainMode::SWAPCHAIN_AUTOMATIC};
         osg::ref_ptr<OpenXR::Session> _session;
         std::vector<osg::ref_ptr<XRView> > _xrViews;
         std::vector<osg::ref_ptr<AppView> > _appViews;

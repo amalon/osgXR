@@ -89,20 +89,21 @@ class Swapchain::Private
     protected:
 
         // Format requirements
-        uint32_t _preferredRGBEncodingMask;
-        uint32_t _allowedRGBEncodingMask;
-        int _rgbBits;  // for linear RGB formats, per channel
-        int _alphaBits;
+        uint32_t _preferredRGBEncodingMask{0};
+        uint32_t _allowedRGBEncodingMask{0};
+        // for linear RGB formats, per channel
+        int _rgbBits{10};  // 8-bits is unlikely to be sufficient for linear encodings
+        int _alphaBits{0}; // Alpha channel not required by default
 
         // Dimension requirements
         uint32_t _width;
         uint32_t _height;
 
         // Forced alpha
-        float _forcedAlpha;
+        float _forcedAlpha{-1.0f};
 
-        unsigned int _numDrawPasses;
-        bool _updated;
+        unsigned int _numDrawPasses{0};
+        bool _updated{true};
 
         // State sets to update
         std::list<osg::observer_ptr<osg::StateSet>> _stateSets;

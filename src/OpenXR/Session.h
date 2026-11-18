@@ -408,19 +408,19 @@ class Session : public osg::Referenced
                 bool _shouldRender;
 
                 // OpenSceneGraph frame
-                unsigned int _osgFrameNumber;
+                unsigned int _osgFrameNumber{0};
 
                 // For access to _locatedViews etc
                 OpenThreads::Mutex _locateViewsMutex;
 
                 // View locations (protected by _locateViewsMutex)
-                bool _locatedViews;
+                bool _locatedViews{false};
                 XrViewState _viewState;
                 std::vector<XrView> _views;
 
                 // Frame end info
-                bool _begun;
-                XrEnvironmentBlendMode _envBlendMode;
+                bool _begun{false};
+                XrEnvironmentBlendMode _envBlendMode{XR_ENVIRONMENT_BLEND_MODE_MAX_ENUM};
                 std::vector<osg::ref_ptr<CompositionLayer> > _layers;
         };
 
@@ -449,30 +449,30 @@ class Session : public osg::Referenced
 
         // Session data
         osg::ref_ptr<Instance> _instance;
-        const System *_system = nullptr;
-        XrSession _session = XR_NULL_HANDLE;
-        const System::ViewConfiguration *_viewConfiguration = nullptr;
+        const System *_system{nullptr};
+        XrSession _session{XR_NULL_HANDLE};
+        const System::ViewConfiguration *_viewConfiguration{nullptr};
 
         // Action sets
         std::set<osg::ref_ptr<ActionSet>> _actionSets;
         typedef std::pair<ActionSet *, XrPath> ActionSetSubactionPair;
         std::set<ActionSetSubactionPair> _activeActionSets;
-        unsigned int _actionSyncCount = 0;
+        unsigned int _actionSyncCount{0};
 
         // Session state
-        XrSessionState _state = XR_SESSION_STATE_UNKNOWN;
-        bool _running = false;
-        bool _exiting = false;
-        mutable bool _lost = false;
+        XrSessionState _state{XR_SESSION_STATE_UNKNOWN};
+        bool _running{false};
+        bool _exiting{false};
+        mutable bool _lost{false};
 
         // Swapchain formats
-        mutable bool _readSwapchainFormats = false;
+        mutable bool _readSwapchainFormats{false};
         mutable SwapchainFormats _swapchainFormats;
 
         // Reference spaces
         osg::ref_ptr<Space> _viewSpace;
         std::unique_ptr<ManagedSpace> _localSpace;
-        XrTime _lastDisplayTime = 0;
+        XrTime _lastDisplayTime{0};
 
         /*
          * Visibility mask geometry cache.

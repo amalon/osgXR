@@ -19,11 +19,8 @@ class SwapchainGroupSubImage
     public:
         SwapchainGroupSubImage(SwapchainGroup *group) :
             _group(group),
-            _x(0),
-            _y(0),
             _width(group->getWidth()),
-            _height(group->getHeight()),
-            _arrayIndex(0)
+            _height(group->getHeight())
         {
         }
 
@@ -109,11 +106,11 @@ class SwapchainGroupSubImage
 
     protected:
         osg::ref_ptr<SwapchainGroup> _group;
-        uint32_t _x;
-        uint32_t _y;
+        uint32_t _x{0};
+        uint32_t _y{0};
         uint32_t _width;
         uint32_t _height;
-        uint32_t _arrayIndex;
+        uint32_t _arrayIndex{0};
 };
 
 }

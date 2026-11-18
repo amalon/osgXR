@@ -91,15 +91,8 @@ class PostDrawCallback : public osg::Camera::DrawCallback
 // Internal API
 
 Swapchain::Private::Private(uint32_t width, uint32_t height) :
-    _preferredRGBEncodingMask(0),
-    _allowedRGBEncodingMask(0),
-    _rgbBits(10),  // 8-bits is unlikely to be sufficient for linear encodings
-    _alphaBits(0), // Alpha channel not required by default
     _width(width),
-    _height(height),
-    _forcedAlpha(-1.0f),
-    _numDrawPasses(0),
-    _updated(true)
+    _height(height)
 {
 }
 
@@ -329,7 +322,7 @@ void Swapchain::Private::postDrawCallback(osg::RenderInfo &renderInfo)
 
 OpenXR::SwapchainGroupSubImage Swapchain::Private::convertSubImage(const SubImage &subImage) const
 {
-    OpenXR::System::ViewConfiguration::View::Viewport vp = {};
+    OpenXR::System::ViewConfiguration::View::Viewport vp{};
     vp.x = subImage.getX();
     vp.y = subImage.getY();
     vp.width = subImage.getWidth();

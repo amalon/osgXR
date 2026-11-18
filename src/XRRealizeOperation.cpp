@@ -13,8 +13,7 @@ XRRealizeOperation::XRRealizeOperation(osg::ref_ptr<XRState> state,
                                        osgViewer::View *view) :
     osg::GraphicsOperation("XRRealizeOperation", false),
     _state(state),
-    _view(view),
-    _realized(false)
+    _view(view)
 {
 }
 

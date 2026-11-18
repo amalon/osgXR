@@ -17,14 +17,11 @@ Swapchain::Swapchain(osg::ref_ptr<Session> session,
                      XrSwapchainUsageFlags usageFlags,
                      int64_t format) :
     _session(session),
-    _swapchain(XR_NULL_HANDLE),
     _width(view.getRecommendedWidth()),
     _height(view.getRecommendedHeight()),
     _samples(view.getRecommendedSamples()),
     _arraySize(view.getRecommendedArraySize()),
-    _format(format),
-    _readImageTextures(false),
-    _released(false)
+    _format(format)
 {
     XrSwapchainCreateInfo createInfo{ XR_TYPE_SWAPCHAIN_CREATE_INFO };
     createInfo.usageFlags = usageFlags;
@@ -156,7 +153,7 @@ int Swapchain::acquireImage() const
 bool Swapchain::waitImage(XrDuration timeoutNs) const
 {
     // Wait on the swapchain image
-    XrSwapchainImageWaitInfo waitInfo = { XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO };
+    XrSwapchainImageWaitInfo waitInfo{ XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO };
     waitInfo.timeout = timeoutNs; // 100ms
 
     bool restoreContext = _session->shouldRestoreContext();

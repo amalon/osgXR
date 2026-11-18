@@ -14,8 +14,7 @@ Path::Path(Instance *instance,
 
 Path::Path(Instance *instance,
            const std::string &path) :
-    _instance(instance),
-    _path(XR_NULL_PATH)
+    _instance(instance)
 {
     check(xrStringToPath(getXrInstance(), path.c_str(), &_path),
           "create OpenXR path from string");

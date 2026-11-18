@@ -15,8 +15,7 @@ using namespace osgXR;
 // Internal API
 
 Action::Private::Private(ActionSet *actionSet) :
-    _actionSet(actionSet),
-    _updated(true)
+    _actionSet(actionSet)
 {
     ActionSet::Private::get(_actionSet)->registerAction(this);
 }

@@ -70,7 +70,7 @@ class Path
 
         // Path data
         osg::ref_ptr<Instance> _instance;
-        XrPath _path;
+        XrPath _path{XR_NULL_PATH};
 };
 
 } // osgXR::OpenXR

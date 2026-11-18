@@ -29,8 +29,6 @@ class FrameStore
         typedef OpenXR::Session::Frame Frame;
         typedef const osg::FrameStamp *Stamp;
 
-        FrameStore();
-
         /// Get a frame by FrameStamp.
         osg::ref_ptr<Frame> getFrame(Stamp stamp);
 
@@ -65,7 +63,7 @@ class FrameStore
         int blankFrame() const;
 
         // 2 allows work to start on next frame before the prior one has ended
-        static constexpr unsigned int maxFrames = 2;
+        static constexpr unsigned int maxFrames{2};
         // Protected by _mutex
         osg::ref_ptr<Frame> _store[maxFrames];
 

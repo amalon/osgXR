@@ -15,14 +15,6 @@ class DepthInfo
 {
     public:
 
-        DepthInfo() :
-            _minDepth(0),
-            _maxDepth(1),
-            _nearZ(1),
-            _farZ(10)
-        {
-        }
-
         // Mutators
 
         void setDepthRange(float minDepth, float maxDepth)
@@ -67,10 +59,10 @@ class DepthInfo
 
     protected:
 
-        float _minDepth;
-        float _maxDepth;
-        float _nearZ;
-        float _farZ;
+        float _minDepth{0};
+        float _maxDepth{1};
+        float _nearZ{1};
+        float _farZ{10};
 };
 
 } // osgXR::OpenXR

@@ -51,7 +51,7 @@ class OSGXR_EXPORT Condition : public osg::Referenced
         virtual bool evaluate(Manager *manager) = 0;
 
     private:
-        bool _cached = false;
+        bool _cached{false};
         bool _value;
 };
 

@@ -15,9 +15,7 @@ using namespace osgXR;
 Extension::Private::Private(XRState *state,
                             const std::string &name) :
     _state(state),
-    _name(name),
-    _enabled(false),
-    _probed(false)
+    _name(name)
 {
 }
 

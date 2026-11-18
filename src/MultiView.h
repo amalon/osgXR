@@ -50,9 +50,9 @@ class MultiView : public osg::Referenced
         virtual bool _getSharedView(SharedView &view) const = 0;
 
         /// Whether a valid view arrangement has been provided.
-        bool _valid = false;
+        bool _valid{false};
         /// Whether the shared view cache is valid.
-        mutable bool _cachedSharedView = false;
+        mutable bool _cachedSharedView{false};
         /// Cache of shared view information.
         mutable SharedView _sharedView;
 };

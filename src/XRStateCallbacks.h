@@ -88,8 +88,7 @@ class SwapCallback : public osg::GraphicsContext::SwapCallback
     public:
 
         explicit SwapCallback(osg::ref_ptr<XRState> xrState) :
-            _xrState(xrState),
-            _frameIndex(0)
+            _xrState(xrState)
         {
         }
 
@@ -106,7 +105,7 @@ class SwapCallback : public osg::GraphicsContext::SwapCallback
     private:
 
         osg::observer_ptr<XRState> _xrState;
-        int _frameIndex;
+        int _frameIndex{0};
 };
 
 }

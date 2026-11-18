@@ -10,10 +10,7 @@ using namespace osgXR;
 // Internal API
 
 CompositionLayer::Private::Private(XRState *state) :
-    _state(state),
-    _visible(true),
-    _order(1), // in front of perspective layer
-    _alphaMode(BLEND_NONE)
+    _state(state)
 {
     state->addCompositionLayer(this);
 }

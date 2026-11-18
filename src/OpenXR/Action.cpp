@@ -15,9 +15,7 @@ Action::Action(ActionSet *actionSet,
                const std::string &name,
                const std::string &localizedName,
                XrActionType type) :
-    _actionSet(actionSet),
-    _createInfo{ XR_TYPE_ACTION_CREATE_INFO },
-    _action(XR_NULL_HANDLE)
+    _actionSet(actionSet)
 {
     strncpy(_createInfo.actionName, name.c_str(),
             XR_MAX_ACTION_NAME_SIZE - 1);
@@ -59,9 +57,7 @@ ActionStateBase::ActionStateBase(Action *action, Session *session,
                                  Path subactionPath) :
     _action(action),
     _session(session),
-    _subactionPath(subactionPath),
-    _valid(false),
-    _syncCount(0)
+    _subactionPath(subactionPath)
 {
 }
 

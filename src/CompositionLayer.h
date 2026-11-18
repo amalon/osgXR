@@ -65,9 +65,9 @@ class CompositionLayer::Private
 
         osg::observer_ptr<XRState> _state;
 
-        bool _visible;
-        int _order;
-        AlphaMode _alphaMode;
+        bool _visible{true};
+        int _order{1}; // in front of perspective layer
+        AlphaMode _alphaMode{BLEND_NONE};
 };
 
 } // osgXR

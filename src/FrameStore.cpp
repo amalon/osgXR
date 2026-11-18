@@ -9,10 +9,6 @@
 
 using namespace osgXR;
 
-FrameStore::FrameStore()
-{
-}
-
 osg::ref_ptr<FrameStore::Frame> FrameStore::getFrame(FrameStore::Stamp stamp)
 {
     OpenThreads::ScopedLock<OpenThreads::Mutex> lock(_mutex);

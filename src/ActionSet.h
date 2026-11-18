@@ -78,12 +78,12 @@ class ActionSet::Private
         osg::observer_ptr<XRState> _state;
         std::string _name;
         std::string _localizedName;
-        uint32_t _priority;
+        uint32_t _priority{0};
         std::set<std::shared_ptr<Subaction::Private>> _activeSubactions;
 
         std::set<Action::Private *> _actions;
 
-        bool _updated;
+        bool _updated{true};
         osg::ref_ptr<OpenXR::ActionSet> _actionSet;
         osg::observer_ptr<OpenXR::Session> _session;
 };

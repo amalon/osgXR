@@ -59,7 +59,7 @@ class ActionSet : public osg::Referenced
 
         // Action set data
         osg::ref_ptr<Instance> _instance;
-        XrActionSet _actionSet;
+        XrActionSet _actionSet{XR_NULL_HANDLE};
 };
 
 } // osgXR::OpenXR
