@@ -37,6 +37,16 @@ class Session : public osg::Referenced
         // GL context must not be bound in another thread
         void releaseGLObjects(osg::State *state = nullptr);
 
+        // Foveated rendering configuration
+        void setAltMask(uint32_t mask)
+        {
+            _altMask = mask;
+        }
+        uint32_t getAltMask() const
+        {
+            return _altMask;
+        }
+
         // Error checking
 
         bool valid() const
@@ -166,6 +176,7 @@ class Session : public osg::Referenced
         const SwapchainFormats &getSwapchainFormats() const;
 
         Space *getViewSpace();
+        Space *getCombinedEyeSpace();
         ManagedSpace *getLocalSpace();
         Space *getLocalSpace(XrTime time);
         XrTime getLastDisplayTime() const
@@ -327,6 +338,11 @@ class Session : public osg::Referenced
                     return _time;
                 }
 
+                bool isFoveationActive()
+                {
+                    return _foveationActive;
+                }
+
                 void locateViews();
 
                 void checkLocateViews()
@@ -373,6 +389,8 @@ class Session : public osg::Referenced
                 }
                 unsigned int getAltView() const
                 {
+                    if (_foveationActive)
+                        return System::ALTVIEW_FOVEATED;
                     return System::ALTVIEW_MAIN;
                 }
 
@@ -410,6 +428,7 @@ class Session : public osg::Referenced
                 XrTime _time;
                 XrDuration _period;
                 bool _shouldRender;
+                bool _foveationActive{false};
 
                 // OpenSceneGraph frame
                 unsigned int _osgFrameNumber{0};
@@ -456,6 +475,7 @@ class Session : public osg::Referenced
         const System *_system{nullptr};
         XrSession _session{XR_NULL_HANDLE};
         const System::ViewConfiguration *_viewConfiguration{nullptr};
+        uint32_t _altMask{0};
 
         // Action sets
         std::set<osg::ref_ptr<ActionSet>> _actionSets;
@@ -475,6 +495,7 @@ class Session : public osg::Referenced
 
         // Reference spaces
         osg::ref_ptr<Space> _viewSpace;
+        osg::ref_ptr<Space> _combinedEyeSpace;
         std::unique_ptr<ManagedSpace> _localSpace;
         XrTime _lastDisplayTime{0};
 

@@ -136,6 +136,11 @@ bool Manager::supportsUserPresence() const
     return _state->supportsUserPresence();
 }
 
+bool Manager::supportsFoveatedRendering() const
+{
+    return _state->supportsFoveatedRendering();
+}
+
 std::vector<Settings::ViewConfiguration> Manager::getViewConfigurations() const
 {
     return _state->getViewConfigurations();

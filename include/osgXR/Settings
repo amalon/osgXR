@@ -502,6 +502,72 @@ class OSGXR_EXPORT Settings : public osg::Referenced
         }
 
         /**
+         * Foveation modes (for VIEW_CONFIGURATION_QUAD).
+         * The inset viewport and FOV (either main or foveated) are chosen on a
+         * per-frame basis according to the chosen foveation mode.
+         */
+        typedef enum FoveationMode
+        {
+            /**
+             * Do not specify to the runtime whether to use foveation.
+             * Prevent the use of XR_VARJO_foveated_rendering to specify to the
+             * runtime or API layer whether foveated rendering should be used.
+             * The runtime or API layer may still force foveation, but the main
+             * viewport resolution will be used for the insets.
+             * The resolution of the insets may be higher than necessary when
+             * foveation is forced by the runtime or API layer.
+             */
+            FOVEATION_PASSIVE = 0x0,
+            /**
+             * Explicitly disable foveation.
+             * Use XR_VARJO_foveated_rendering to specify to the runtime or API
+             * layer that foveated rendering should not be used, even if it
+             * suggests that it should be enabled.
+             * The runtime or API layer may still force foveation, but the main
+             * viewport resolution will be used for the insets.
+             * The resolution of the insets may be higher than necessary when
+             * foveation is forced by the runtime or API layer.
+             */
+            FOVEATION_DISABLE = 0x1,
+            /**
+             * Explicitly enable foveation.
+             * Use XR_VARJO_foveated_rendering to specify to the runtime or API
+             * layer that foveated rendering should always be used, even if it
+             * suggests that it should be disabled.
+             * The foveated viewport resolution will be used for the insets.
+             * The resolution of the insets may be lower than necessary when
+             * foveation is not used by the runtime or API layer.
+             */
+            FOVEATION_ENABLE = 0x2,
+
+            /**
+             * Dynamically enable foveation.
+             * Use XR_VARJO_foveated_rendering to specify to the runtime or API
+             * layer whether foveated rendering should be used, based on its
+             * suggestion.
+             * The main viewport resolution or the foveated viewport resolution
+             * may be used on a per-frame basis.
+             */
+            FOVEATION_DYNAMIC = FOVEATION_DISABLE | FOVEATION_ENABLE,
+        } FoveationMode;
+        /**
+         * Set the chosen foveation mode.
+         * @param foveationMode Foveation mode.
+         */
+        void setFoveationMode(FoveationMode foveationMode)
+        {
+            _foveationMode = foveationMode;
+        }
+        /**
+         * Get the chosen foveation mode.
+         * @returns Foveation mode.
+         */
+        FoveationMode getFoveationMode() const
+        {
+            return _foveationMode;
+        }
+
+        /**
          * Set an alignment mask for swapchain viewport sizes.
          * This is useful to avoid sampling artefacts with scaled down
          * intermediate frame buffers. E.g. if a 1/32nd size intermediate
@@ -725,15 +791,16 @@ class OSGXR_EXPORT Settings : public osg::Referenced
             DIFF_VIEW_CONFIGURATION    = (1u << 6),
             DIFF_VR_MODE               = (1u << 7),
             DIFF_SWAPCHAIN_MODE        = (1u << 8),
-            DIFF_VIEW_ALIGN_MASK       = (1u << 9),
-            DIFF_RGB_ENCODING          = (1u << 10),
-            DIFF_DEPTH_ENCODING        = (1u << 11),
-            DIFF_RGB_BITS              = (1u << 12),
-            DIFF_ALPHA_BITS            = (1u << 13),
-            DIFF_DEPTH_BITS            = (1u << 14),
-            DIFF_STENCIL_BITS          = (1u << 15),
-            DIFF_MIRROR                = (1u << 16),
-            DIFF_SCALE                 = (1u << 17),
+            DIFF_FOVEATION_MODE        = (1u << 9),
+            DIFF_VIEW_ALIGN_MASK       = (1u << 10),
+            DIFF_RGB_ENCODING          = (1u << 11),
+            DIFF_DEPTH_ENCODING        = (1u << 12),
+            DIFF_RGB_BITS              = (1u << 13),
+            DIFF_ALPHA_BITS            = (1u << 14),
+            DIFF_DEPTH_BITS            = (1u << 15),
+            DIFF_STENCIL_BITS          = (1u << 16),
+            DIFF_MIRROR                = (1u << 17),
+            DIFF_SCALE                 = (1u << 18),
         } _ChangeMask;
 
         unsigned int _diff(const Settings &other) const;
@@ -761,6 +828,9 @@ class OSGXR_EXPORT Settings : public osg::Referenced
         // For choosing view configuration
         uint32_t _preferredViewConfigurationMask;
         uint32_t _allowedViewConfigurationMask;
+
+        // For choosing foveated rendering
+        FoveationMode _foveationMode;
 
         // For choosing VR mode
         uint32_t _preferredVRModeMask;

@@ -272,6 +272,14 @@ Space *Session::getViewSpace()
     return _viewSpace;
 }
 
+Space *Session::getCombinedEyeSpace()
+{
+    if (!_combinedEyeSpace && _system->getFoveatedRendering())
+        _combinedEyeSpace = new Space(this, XR_REFERENCE_SPACE_TYPE_COMBINED_EYE_VARJO);
+
+    return _combinedEyeSpace;
+}
+
 ManagedSpace *Session::getLocalSpace()
 {
     if (!_localSpace)
@@ -473,6 +481,7 @@ bool Session::begin(const System::ViewConfiguration &viewConfiguration)
 void Session::end()
 {
     _viewSpace = nullptr;
+    _combinedEyeSpace = nullptr;
     _localSpace.reset();
     check(xrEndSession(_session),
           "end OpenXR session");
@@ -535,6 +544,28 @@ Session::Frame::Frame(osg::ref_ptr<Session> session, XrFrameState *frameState) :
     _period(frameState->predictedDisplayPeriod),
     _shouldRender(frameState->shouldRender)
 {
+    // Determine whether foveation is active (XR_VARJO_foveated_rendering)
+    const uint32_t altMask = _session->getAltMask();
+    if (altMask == 0 || altMask == (1u << System::ALTVIEW_MAIN) ||
+        !_session->_system->getFoveatedRendering())
+    {
+        _foveationActive = false;
+    }
+    else if (altMask == (1u << System::ALTVIEW_FOVEATED))
+    {
+        _foveationActive = true;
+    }
+    else
+    {
+        Space *combinedEyeSpace = _session->getCombinedEyeSpace();
+        if (combinedEyeSpace)
+        {
+            Space *viewSpace = _session->getViewSpace();
+            Space::Location combinedEyeLocInView;
+            if (combinedEyeSpace->locate(viewSpace, _time, combinedEyeLocInView))
+                _foveationActive = combinedEyeLocInView.isOrientationTracked();
+        }
+    }
 }
 
 Session::Frame::~Frame()
@@ -548,6 +579,16 @@ void Session::Frame::locateViews()
     locateInfo.viewConfigurationType = _session->getViewConfiguration()->getType();
     locateInfo.displayTime = _time;
     locateInfo.space = getLocalSpace()->getXrSpace();
+
+    // Enable foveation if necessary (XR_VARJO_foveated_rendering)
+    struct XrViewLocateFoveatedRenderingVARJO viewLocateFoveatedRendering;
+    if (_session->getAltMask() != 0 &&
+        _session->_system->getFoveatedRendering())
+    {
+        viewLocateFoveatedRendering = { XR_TYPE_VIEW_LOCATE_FOVEATED_RENDERING_VARJO };
+        viewLocateFoveatedRendering.foveatedRenderingActive = _foveationActive;
+        locateInfo.next = &viewLocateFoveatedRendering;
+    }
 
     _viewState = { XR_TYPE_VIEW_STATE };
 

@@ -24,6 +24,7 @@ class System
         // Alternate view dimensions
         typedef enum {
             ALTVIEW_MAIN = 0,
+            ALTVIEW_FOVEATED,
             ALTVIEW_COUNT
         } Alt;
 
@@ -91,6 +92,13 @@ class System
             if (!_readProperties)
                 getProperties();
             return _userPresence;
+        }
+
+        bool getFoveatedRendering() const
+        {
+            if (!_readProperties)
+                getProperties();
+            return _foveatedRendering;
         }
 
         class ViewConfiguration
@@ -167,6 +175,23 @@ class System
                             assert(alt < ALTVIEW_COUNT);
                             _recommendedWidth[alt] = view.recommendedImageRectWidth;
                             _recommendedHeight[alt] = view.recommendedImageRectHeight;
+                        }
+
+                        /// Only allow specified alternate views.
+                        void filterAlt(uint32_t altMask)
+                        {
+                            if (!(altMask & (1u << ALTVIEW_FOVEATED)))
+                            {
+                                // If foveation disabled, fall back to main
+                                _recommendedWidth[ALTVIEW_FOVEATED] = _recommendedWidth[ALTVIEW_MAIN];
+                                _recommendedHeight[ALTVIEW_FOVEATED] = _recommendedHeight[ALTVIEW_MAIN];
+                            }
+                            else if (!(altMask & (1u << ALTVIEW_MAIN)))
+                            {
+                                // If main disabled, fall back to foveation
+                                _recommendedWidth[ALTVIEW_MAIN] = _recommendedWidth[ALTVIEW_FOVEATED];
+                                _recommendedHeight[ALTVIEW_MAIN] = _recommendedHeight[ALTVIEW_FOVEATED];
+                            }
                         }
 
                         /// Combine widths to allow for all alternates.
@@ -365,6 +390,7 @@ class System
         mutable bool _orientationTracking{false};
         mutable bool _positionTracking{false};
         mutable bool _userPresence{false};
+        mutable bool _foveatedRendering{false};
 
         // View configurations
         mutable bool _readViewConfigurations{false};

@@ -22,6 +22,14 @@ void System::getProperties() const
         properties.next = &userPresenceProperties;
     }
 
+    XrSystemFoveatedRenderingPropertiesVARJO foveatedRenderingProperties;
+    bool instanceFoveatedRendering = _instance->isExtensionEnabled(XR_VARJO_FOVEATED_RENDERING_EXTENSION_NAME);
+    if (instanceFoveatedRendering) {
+        foveatedRenderingProperties.type = XR_TYPE_SYSTEM_FOVEATED_RENDERING_PROPERTIES_VARJO;
+        foveatedRenderingProperties.next = properties.next;
+        properties.next = &foveatedRenderingProperties;
+    }
+
     if (check(xrGetSystemProperties(getXrInstance(), _systemId, &properties),
               "get OpenXR system properties"))
     {
@@ -30,6 +38,8 @@ void System::getProperties() const
         _positionTracking = properties.trackingProperties.positionTracking;
         if (instanceUserPresence)
             _userPresence = userPresenceProperties.supportsUserPresence;
+        if (instanceFoveatedRendering)
+            _foveatedRendering = foveatedRenderingProperties.supportsFoveatedRendering;
     }
 
     _readProperties = true;
@@ -59,6 +69,28 @@ const System::ViewConfiguration::Views &System::ViewConfiguration::getViews() co
                 {
                     for (auto &view: views)
                         _views.push_back(View(view));
+                }
+
+                // Read foveated view dimensions separately
+                if (_type == XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO_WITH_FOVEATED_INSET &&
+                    _system->getFoveatedRendering())
+                {
+                    std::vector<XrFoveatedViewConfigurationViewVARJO> viewsFoveated(
+                        viewCount,
+                        { XR_TYPE_FOVEATED_VIEW_CONFIGURATION_VIEW_VARJO,
+                          nullptr, /* foveatedRenderingActive = */ XR_TRUE });
+                    for (unsigned int i = 0; i < viewCount; ++i)
+                        views[i].next = &viewsFoveated[i];
+                    if (check(xrEnumerateViewConfigurationViews(_system->getXrInstance(),
+                                                                _system->getXrSystemId(),
+                                                                _type,
+                                                                views.size(), &viewCount,
+                                                                views.data()),
+                              "enumerate OpenXR view configuration views"))
+                    {
+                        for (unsigned int i = 0; i < viewCount; ++i)
+                            _views[i].setAlt(ALTVIEW_FOVEATED, views[i]);
+                    }
                 }
             }
         }

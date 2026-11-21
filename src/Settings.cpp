@@ -20,6 +20,7 @@ Settings::Settings() :
     _allowedEnvBlendModeMask(0),
     _preferredViewConfigurationMask(0),
     _allowedViewConfigurationMask(0),
+    _foveationMode(FOVEATION_DYNAMIC),
     _preferredVRModeMask(0),
     _allowedVRModeMask(0),
     _preferredSwapchainModeMask(0),
@@ -73,6 +74,8 @@ unsigned int Settings::_diff(const Settings &other) const
     if (_preferredSwapchainModeMask != other._preferredSwapchainModeMask ||
         _allowedSwapchainModeMask != other._allowedSwapchainModeMask)
         ret |= DIFF_SWAPCHAIN_MODE;
+    if (_foveationMode != other._foveationMode)
+        ret |= DIFF_FOVEATION_MODE;
     if (_viewAlignmentMask != other._viewAlignmentMask)
         ret |= DIFF_VIEW_ALIGN_MASK;
     if (_preferredRGBEncodingMask != other._preferredRGBEncodingMask ||

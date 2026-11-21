@@ -193,6 +193,7 @@ class XRState : public OpenXR::EventHandler
         bool hasDepthInfoExtension() const;
         bool hasVisibilityMaskExtension() const;
         bool supportsUserPresence() const;
+        bool supportsFoveatedRendering() const;
 
         std::vector<Settings::ViewConfiguration> getViewConfigurations() const;
 
@@ -716,6 +717,7 @@ class XRState : public OpenXR::EventHandler
         std::shared_ptr<Extension::Private> _extUserPresence;
         std::shared_ptr<Extension::Private> _extVisibilityMask;
         std::shared_ptr<Extension::Private> _extVarjoQuadViews;
+        std::shared_ptr<Extension::Private> _extVarjoFoveatedRendering;
         std::set<std::shared_ptr<Extension::Private>> _enabledExtensions;
 
         // app configuration

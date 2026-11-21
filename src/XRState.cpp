@@ -566,6 +566,13 @@ bool XRState::supportsUserPresence() const
     return _system->getUserPresence();
 }
 
+bool XRState::supportsFoveatedRendering() const
+{
+    if (_currentState < VRSTATE_SYSTEM)
+        return false;
+    return _system->getFoveatedRendering();
+}
+
 std::vector<Settings::ViewConfiguration> XRState::getViewConfigurations() const
 {
     std::vector<Settings::ViewConfiguration> ret;
@@ -591,7 +598,8 @@ void XRState::syncSettings()
         setDownState(VRSTATE_DISABLED);
     else if (diff & (Settings::DIFF_FORM_FACTOR |
                      Settings::DIFF_BLEND_MODE |
-                     Settings::DIFF_VIEW_CONFIGURATION))
+                     Settings::DIFF_VIEW_CONFIGURATION |
+                     Settings::DIFF_FOVEATION_MODE))
         // Reread system
         setDownState(VRSTATE_INSTANCE);
     else if (diff & (Settings::DIFF_DEPTH_INFO |
@@ -971,6 +979,7 @@ XRState::UpResult XRState::upInstance()
     _extUserPresence = enableExtension(XR_EXT_USER_PRESENCE_EXTENSION_NAME);
     _extVisibilityMask = enableExtension(XR_KHR_VISIBILITY_MASK_EXTENSION_NAME);
     _extVarjoQuadViews = enableExtension(XR_VARJO_QUAD_VIEWS_EXTENSION_NAME);
+    _extVarjoFoveatedRendering = enableExtension(XR_VARJO_FOVEATED_RENDERING_EXTENSION_NAME);
 
     // Enable any enabled extensions that are supported
     for (auto &extension: _enabledExtensions)
@@ -1097,6 +1106,7 @@ XRState::UpResult XRState::upSession()
     _settingsCopy.setAllowedVRModeMask(_settings->getAllowedVRModeMask());
     _settingsCopy.setPreferredSwapchainModeMask(_settings->getPreferredSwapchainModeMask());
     _settingsCopy.setAllowedSwapchainModeMask(_settings->getAllowedSwapchainModeMask());
+    _settingsCopy.setFoveationMode(_settings->getFoveationMode());
     _settingsCopy.setPreferredRGBEncodingMask(_settings->getPreferredRGBEncodingMask());
     _settingsCopy.setAllowedRGBEncodingMask(_settings->getAllowedRGBEncodingMask());
     _settingsCopy.setPreferredDepthEncodingMask(_settings->getPreferredDepthEncodingMask());
@@ -1173,6 +1183,17 @@ XRState::UpResult XRState::upSession()
     {
         _session = nullptr;
         return UP_ABORT;
+    }
+
+    // Set foveation mode
+    if (_viewConfig == Settings::VIEW_CONFIGURATION_QUAD)
+    {
+        uint32_t altMask = 0;
+        if (_settingsCopy.getFoveationMode() & Settings::FOVEATION_DISABLE)
+            altMask |= (1u << OpenXR::System::ALTVIEW_MAIN);
+        if (_settingsCopy.getFoveationMode() & Settings::FOVEATION_ENABLE)
+            altMask |= (1u << OpenXR::System::ALTVIEW_FOVEATED);
+        _session->setAltMask(altMask);
     }
 
     // Decide on ideal bit depths
@@ -1986,6 +2007,7 @@ bool XRState::setupSingleSwapchain(int64_t format, int64_t depthFormat,
     viewports.resize(views.size());
     for (uint32_t i = 0; i < views.size(); ++i) {
         OpenXR::System::ViewConfiguration::View view = views[i];
+        view.filterAlt(_session->getAltMask());
         view.alignSize(_settings->getViewAlignmentMask());
         viewports[i] = singleView.tileHorizontally(view);
     }
@@ -2029,6 +2051,7 @@ bool XRState::setupLayeredSwapchain(int64_t format, int64_t depthFormat,
     viewports.resize(views.size());
     for (uint32_t i = 0; i < views.size(); ++i) {
         OpenXR::System::ViewConfiguration::View view = views[i];
+        view.filterAlt(_session->getAltMask());
         view.alignSize(_settings->getViewAlignmentMask());
         viewports[i] = layeredView.tileLayered(view);
     }
@@ -2080,9 +2103,10 @@ bool XRState::setupMultipleSwapchains(int64_t format, int64_t depthFormat,
 
     for (uint32_t i = 0; i < views.size(); ++i)
     {
-        const auto &vcView = views[i];
+        OpenXR::System::ViewConfiguration::View view = views[i];
+        view.filterAlt(_session->getAltMask());
         osg::ref_ptr<XRSwapchain> xrSwapchain = new XRSwapchain(this, _session,
-                                                                vcView, format,
+                                                                view, format,
                                                                 depthFormat,
                                                                 fallbackDepthFormat);
         if (!xrSwapchain->valid()) {
@@ -2091,7 +2115,7 @@ bool XRState::setupMultipleSwapchains(int64_t format, int64_t depthFormat,
             return false; // failure
         }
         osg::ref_ptr<XRView> xrView = new XRView(this, i, xrSwapchain,
-                                                 vcView);
+                                                 view);
         if (!xrView.valid())
         {
             _xrViews.resize(0);

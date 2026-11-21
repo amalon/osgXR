@@ -64,7 +64,7 @@ class Instance : public osg::Referenced
             _extensions.erase(extension);
         }
 
-        bool isExtensionEnabled(const std::string &extension)
+        bool isExtensionEnabled(const std::string &extension) const
         {
             return _extensions.find(extension) != _extensions.end();
         }

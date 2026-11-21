@@ -135,6 +135,11 @@ class OSGXR_EXPORT Manager : public osgViewer::ViewConfig
         bool supportsUserPresence() const;
 
         /**
+         * Find whether OpenXR is capable of performing foveated rendering.
+         */
+        bool supportsFoveatedRendering() const;
+
+        /**
          * Get a list of view configurations supported by the runtime.
          */
         std::vector<Settings::ViewConfiguration> getViewConfigurations() const;
