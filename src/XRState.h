@@ -127,9 +127,6 @@ class XRState : public OpenXR::EventHandler
 
                 XRView(XRState *state,
                        uint32_t viewIndex,
-                       osg::ref_ptr<XRSwapchain> swapchain);
-                XRView(XRState *state,
-                       uint32_t viewIndex,
                        osg::ref_ptr<XRSwapchain> swapchain,
                        const OpenXR::System::ViewConfiguration::View::Viewport &viewport);
 
@@ -166,7 +163,8 @@ class XRState : public OpenXR::EventHandler
                 AppSubView(XRView *xrView,
                            int parentSubView,
                            const osg::Matrix &viewMatrix,
-                           const osg::Matrix &projectionMatrix);
+                           const osg::Matrix &projectionMatrix,
+                           unsigned int alt);
 
                 // Inherited from View::SubView
                 unsigned int getViewType() const override;
@@ -182,6 +180,8 @@ class XRState : public OpenXR::EventHandler
 
                 osg::Matrix _viewMatrix;
                 osg::Matrix _projectionMatrix;
+
+                unsigned int _altView;
         };
 
         Manager *getManager()
@@ -524,8 +524,8 @@ class XRState : public OpenXR::EventHandler
                     float h = subImage.getSwapchainGroup()->getHeight();
                     x = (float)subImage.getX() / w;
                     y = (float)subImage.getY() / h;
-                    width = (float)subImage.getWidth() / w;
-                    height = (float)subImage.getHeight() / h;
+                    width = (float)subImage.getWidthMax() / w;
+                    height = (float)subImage.getHeightMax() / h;
                     arrayIndex = subImage.getArrayIndex();
                 }
         };

@@ -18,18 +18,20 @@ void CompositionLayerProjection::addView(osg::ref_ptr<Session::Frame> frame, uin
 {
     assert(viewIndex < _projViews.size());
 
+    unsigned int alt = frame->getAltView();
+
     XrCompositionLayerProjectionView &projView = _projViews[viewIndex];
     projView = { XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW };
     projView.pose = frame->getViewPose(viewIndex);
     projView.fov = frame->getViewFov(viewIndex);
-    subImage.getXrSubImage(&projView.subImage);
+    subImage.getXrSubImage(&projView.subImage, alt);
 
     if (depthInfo && subImage.depthValid())
     {
         // depth info
         XrCompositionLayerDepthInfoKHR &xrDepthInfo = _depthInfos[viewIndex];
         xrDepthInfo = { XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR };
-        subImage.getDepthXrSubImage(&xrDepthInfo.subImage);
+        subImage.getDepthXrSubImage(&xrDepthInfo.subImage, alt);
         xrDepthInfo.minDepth = depthInfo->getMinDepth();
         xrDepthInfo.maxDepth = depthInfo->getMaxDepth();
         xrDepthInfo.nearZ    = depthInfo->getNearZ();
@@ -76,7 +78,7 @@ const XrCompositionLayerBaseHeader *CompositionLayerProjection::getXr()
 
 void CompositionLayerQuad::setSubImage(const SwapchainGroup::SubImage &subImage)
 {
-    subImage.getXrSubImage(&_layer.subImage);
+    subImage.getXrSubImage(&_layer.subImage, System::ALTVIEW_MAIN);
 }
 
 const XrCompositionLayerBaseHeader *CompositionLayerQuad::getXr()

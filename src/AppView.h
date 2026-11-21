@@ -137,6 +137,9 @@ class AppView : public View
                                    const std::vector<uint32_t> &viewIndices,
                                    uint32_t width, uint32_t height,
                                    View::Flags flags);
+        void updateIndexedViewports(osg::StateSet *stateSet,
+                                    unsigned int viewCount,
+                                    unsigned int alt);
 
         bool _valid{false};
 

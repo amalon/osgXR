@@ -47,8 +47,8 @@ AppViewSlaveCams::AppViewSlaveCams(XRState *state,
 {
     // Record how big MVR intermediate buffers should be
     XRState::XRView *xrView = _state->getView(_viewIndex);
-    setMVRSize(xrView->getSubImage().getWidth(),
-               xrView->getSubImage().getHeight());
+    setMVRSize(xrView->getSubImage().getWidthMax(),
+               xrView->getSubImage().getHeightMax());
 
     // Record how per-view data should be indexed (not at all)
     setMVRViews(1, "", "0", "0", "0");
@@ -94,6 +94,9 @@ void AppViewSlaveCams::removeSlave(osg::Camera *slaveCamera)
 
 void AppViewSlaveCams::setupCamera(osg::Camera *camera, View::Flags flags)
 {
+    // SlaveCams doesn't support alternate viewports
+    unsigned int alt = OpenXR::System::ALTVIEW_MAIN;
+
     if (flags & View::CAM_TOXR_BIT)
     {
         camera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
@@ -105,8 +108,8 @@ void AppViewSlaveCams::setupCamera(osg::Camera *camera, View::Flags flags)
         auto &subImage = xrView->getSubImage();
         camera->setViewport(subImage.getX(),
                             subImage.getY(),
-                            subImage.getWidth(),
-                            subImage.getHeight());
+                            subImage.getWidth(alt),
+                            subImage.getHeight(alt));
 
         // FIXME necessary I expect...
         //camera->setRenderOrder(osg::Camera::PRE_RENDER, eye);
@@ -172,9 +175,10 @@ void AppViewSlaveCams::updateSlave(osg::View &view, osg::View::Slave &slave,
                 View::Callback *cb = getCallback();
                 if (cb)
                 {
+                    unsigned int alt = frame->getAltView();
                     XRState::AppSubView subview(_state->getView(_viewIndex), -1,
-                                                viewOffsetInv,
-                                                projectionMatrix);
+                                                viewOffsetInv, projectionMatrix,
+                                                alt);
                     cb->updateSubView(this, 0, subview);
                 }
             }

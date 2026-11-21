@@ -17,8 +17,8 @@ Swapchain::Swapchain(osg::ref_ptr<Session> session,
                      XrSwapchainUsageFlags usageFlags,
                      int64_t format) :
     _session(session),
-    _width(view.getRecommendedWidth()),
-    _height(view.getRecommendedHeight()),
+    _width(view.getRecommendedWidthMax()),
+    _height(view.getRecommendedHeightMax()),
     _samples(view.getRecommendedSamples()),
     _arraySize(view.getRecommendedArraySize()),
     _format(format)

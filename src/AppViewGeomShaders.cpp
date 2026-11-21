@@ -72,7 +72,7 @@ void AppViewGeomShaders::addSlave(osg::Camera *slaveCamera,
         xrView->getSwapchain()->incNumDrawPasses();
     }
 
-    if (flags & View::CAM_MVR_SCENE_BIT)
+    if (flags & (View::CAM_MVR_SCENE_BIT | View::CAM_MVR_SHADING_BIT))
     {
         osg::View::Slave *slave = _osgView->findSlaveForCamera(slaveCamera);
         // calls updateSlave() on update
@@ -208,6 +208,8 @@ void AppViewGeomShaders::setupCamera(osg::Camera *camera, View::Flags flags)
             _uniformViewportScales = new osg::Uniform(osg::Uniform::FLOAT_VEC2,
                                                       "osgxr_viewport_scales",
                                                       _viewIndices.size());
+            // updateSlave() will update uniforms that depend on alt
+            unsigned int alt = OpenXR::System::ALTVIEW_MAIN;
             for (uint32_t i = 0; i < _viewIndices.size(); ++i)
             {
                 XRState::XRView *xrView = _state->getView(_viewIndices[i]);
@@ -220,8 +222,8 @@ void AppViewGeomShaders::setupCamera(osg::Camera *camera, View::Flags flags)
                     osg::Vec2((float)xrView->getSubImage().getX() / xrView->getSwapchain()->getWidth(),
                               (float)xrView->getSubImage().getY() / xrView->getSwapchain()->getHeight()));
                 _uniformViewportScales->setElement(i,
-                    osg::Vec2((float)xrView->getSubImage().getWidth() / xrView->getSwapchain()->getWidth(),
-                              (float)xrView->getSubImage().getHeight() / xrView->getSwapchain()->getHeight()));
+                    osg::Vec2((float)xrView->getSubImage().getWidth(alt) / xrView->getSwapchain()->getWidth(),
+                              (float)xrView->getSubImage().getHeight(alt) / xrView->getSwapchain()->getHeight()));
             }
         }
         stateSet->addUniform(_uniformTransforms);
@@ -236,111 +238,128 @@ void AppViewGeomShaders::updateSlave(osg::View &view,
                                      osg::View::Slave &slave,
                                      View::Flags flags)
 {
-    // Find if we've already handled this frame
-    unsigned int frameNumber = view.getFrameStamp()->getFrameNumber();
-    bool newFrame = (_lastUpdate != frameNumber);
-    _lastUpdate = frameNumber;
-
     bool setProjection = false;
     osg::Matrix projectionMatrix;
 
     osg::ref_ptr<OpenXR::Session::Frame> frame = _state->getFrame(view.getFrameStamp());
     if (frame.valid())
     {
-        // Analyse frame
-        if (newFrame && _multiView.valid())
-            _multiView->loadFrame(frame);
+        unsigned int alt = frame->getAltView();
 
-        if (frame->isPositionValid() && frame->isOrientationValid())
+        if (flags & View::CAM_MVR_SCENE_BIT)
         {
-            double left, right, bottom, top, zNear, zFar;
-            bool validProj = view.getCamera()->getProjectionMatrixAsFrustum(
-                                                    left, right,
-                                                    bottom, top,
-                                                    zNear, zFar);
+            // Find if we've already handled this frame
+            unsigned int frameNumber = view.getFrameStamp()->getFrameNumber();
+            bool newFrame = (_lastUpdate != frameNumber);
+            _lastUpdate = frameNumber;
 
-            osg::Matrix sharedViewInv;
-            MultiView::SharedView sharedView;
-            if (_multiView.valid() && _multiView->getSharedView(sharedView))
+            // Analyse frame
+            if (newFrame && _multiView.valid())
+                _multiView->loadFrame(frame);
+
+            if (frame->isPositionValid() && frame->isOrientationValid())
             {
-                osg::Vec3 position(sharedView.pose.position.x,
-                                   sharedView.pose.position.y,
-                                   sharedView.pose.position.z);
-                osg::Quat orientation(sharedView.pose.orientation.x,
-                                      sharedView.pose.orientation.y,
-                                      sharedView.pose.orientation.z,
-                                      sharedView.pose.orientation.w);
-                float zoffset = sharedView.zoffset * _state->getUnitsPerMeter();
-                osg::Vec3 sharedViewVec = position * _state->getUnitsPerMeter();
-                osg::Matrix sharedViewMatrix;
-                sharedViewMatrix.setTrans(sharedViewVec);
-                sharedViewMatrix.preMultRotate(orientation);
-                sharedViewInv = osg::Matrix::inverse(sharedViewMatrix);
+                double left, right, bottom, top, zNear, zFar;
+                bool validProj = view.getCamera()->getProjectionMatrixAsFrustum(
+                                                        left, right,
+                                                        bottom, top,
+                                                        zNear, zFar);
 
-                // Used by updateSlaveImplementation() to update view matrix
-                if (flags & View::CAM_MVR_SCENE_BIT)
+                osg::Matrix sharedViewInv;
+                MultiView::SharedView sharedView;
+                if (_multiView.valid() && _multiView->getSharedView(sharedView))
+                {
+                    osg::Vec3 position(sharedView.pose.position.x,
+                                       sharedView.pose.position.y,
+                                       sharedView.pose.position.z);
+                    osg::Quat orientation(sharedView.pose.orientation.x,
+                                          sharedView.pose.orientation.y,
+                                          sharedView.pose.orientation.z,
+                                          sharedView.pose.orientation.w);
+                    float zoffset = sharedView.zoffset * _state->getUnitsPerMeter();
+                    osg::Vec3 sharedViewVec = position * _state->getUnitsPerMeter();
+                    osg::Matrix sharedViewMatrix;
+                    sharedViewMatrix.setTrans(sharedViewVec);
+                    sharedViewMatrix.preMultRotate(orientation);
+                    sharedViewInv = osg::Matrix::inverse(sharedViewMatrix);
+
+                    // Used by updateSlaveImplementation() to update view matrix
                     slave._viewOffset = sharedViewInv;
 
-                if (validProj)
-                {
-                    createProjectionFov(projectionMatrix, sharedView.fov,
-                                        zNear + zoffset, zFar + zoffset);
-                    setProjection = true;
-                }
-            }
-            for (uint32_t i = 0; i < _viewIndices.size(); ++i)
-            {
-                uint32_t viewIndex = _viewIndices[i];
-                const auto &pose = frame->getViewPose(viewIndex);
-                osg::Vec3 position(pose.position.x,
-                                   pose.position.y,
-                                   pose.position.z);
-                osg::Quat orientation(pose.orientation.x,
-                                      pose.orientation.y,
-                                      pose.orientation.z,
-                                      pose.orientation.w);
-
-                osg::Matrix viewOffset;
-                osg::Vec3 viewOffsetVec = position * _state->getUnitsPerMeter();
-                viewOffset.setTrans(viewOffsetVec);
-                viewOffset.preMultRotate(orientation);
-                osg::Matrix masterViewOffsetInv = osg::Matrix::inverse(viewOffset);
-                viewOffset.postMult(sharedViewInv);
-                osg::Matrix viewOffsetInv = osg::Matrix::inverse(viewOffset);
-
-                _uniformViewMatrices->setElement(i, viewOffsetInv);
-                osg::Matrix3 normalMatrix(viewOffset(0,0), viewOffset(1, 0), viewOffset(2, 0),
-                                          viewOffset(0,1), viewOffset(1, 1), viewOffset(2, 1),
-                                          viewOffset(0,2), viewOffset(1, 2), viewOffset(2, 2));
-                _uniformNormalMatrices->setElement(i, normalMatrix);
-
-                if (validProj)
-                {
-                    const auto &fov = frame->getViewFov(viewIndex);
-                    osg::Matrix projMat, offsetProjMat;
-                    createProjectionFov(projMat, fov, zNear, zFar);
-                    offsetProjMat = viewOffsetInv * projMat;
-                    _uniformTransforms->setElement(i, offsetProjMat);
-
-                    View::Callback *cb = getCallback();
-                    if (cb)
+                    if (validProj)
                     {
-                        XRState::XRView *xrView = _state->getView(viewIndex);
-                        // Look for the parent view in this AppView
-                        int parentView = xrView->getParentViewIndex();
-                        int parentSubView = -1;
-                        if (parentView >= 0)
-                            for (unsigned int i = 0; i < _viewIndices.size(); ++i)
-                                if (_viewIndices[i] == (uint32_t)parentView)
-                                    parentSubView = i;
-                        XRState::AppSubView subview(xrView, parentSubView,
-                                                    masterViewOffsetInv,
-                                                    projMat);
-                        cb->updateSubView(this, i, subview);
+                        createProjectionFov(projectionMatrix, sharedView.fov,
+                                            zNear + zoffset, zFar + zoffset);
+                        setProjection = true;
+                    }
+                }
+                for (uint32_t i = 0; i < _viewIndices.size(); ++i)
+                {
+                    uint32_t viewIndex = _viewIndices[i];
+                    const auto &pose = frame->getViewPose(viewIndex);
+                    osg::Vec3 position(pose.position.x,
+                                       pose.position.y,
+                                       pose.position.z);
+                    osg::Quat orientation(pose.orientation.x,
+                                          pose.orientation.y,
+                                          pose.orientation.z,
+                                          pose.orientation.w);
+
+                    osg::Matrix viewOffset;
+                    osg::Vec3 viewOffsetVec = position * _state->getUnitsPerMeter();
+                    viewOffset.setTrans(viewOffsetVec);
+                    viewOffset.preMultRotate(orientation);
+                    osg::Matrix masterViewOffsetInv = osg::Matrix::inverse(viewOffset);
+                    viewOffset.postMult(sharedViewInv);
+                    osg::Matrix viewOffsetInv = osg::Matrix::inverse(viewOffset);
+
+                    _uniformViewMatrices->setElement(i, viewOffsetInv);
+                    osg::Matrix3 normalMatrix(viewOffset(0,0), viewOffset(1, 0), viewOffset(2, 0),
+                                              viewOffset(0,1), viewOffset(1, 1), viewOffset(2, 1),
+                                              viewOffset(0,2), viewOffset(1, 2), viewOffset(2, 2));
+                    _uniformNormalMatrices->setElement(i, normalMatrix);
+
+                    if (validProj)
+                    {
+                        const auto &fov = frame->getViewFov(viewIndex);
+                        osg::Matrix projMat, offsetProjMat;
+                        createProjectionFov(projMat, fov, zNear, zFar);
+                        offsetProjMat = viewOffsetInv * projMat;
+                        _uniformTransforms->setElement(i, offsetProjMat);
+
+                        View::Callback *cb = getCallback();
+                        if (cb)
+                        {
+                            XRState::XRView *xrView = _state->getView(viewIndex);
+                            // Look for the parent view in this AppView
+                            int parentView = xrView->getParentViewIndex();
+                            int parentSubView = -1;
+                            if (parentView >= 0)
+                                for (unsigned int i = 0; i < _viewIndices.size(); ++i)
+                                    if (_viewIndices[i] == (uint32_t)parentView)
+                                        parentSubView = i;
+                            XRState::AppSubView subview(xrView, parentSubView,
+                                                        masterViewOffsetInv,
+                                                        projMat, alt);
+                            cb->updateSubView(this, i, subview);
+                        }
                     }
                 }
             }
         }
+
+        for (uint32_t i = 0; i < _viewIndices.size(); ++i)
+        {
+            XRState::XRView *xrView = _state->getView(_viewIndices[i]);
+            if (_uniformViewportScales)
+                _uniformViewportScales->setElement(i,
+                    osg::Vec2((float)xrView->getSubImage().getWidth(alt) / xrView->getSwapchain()->getWidth(),
+                              (float)xrView->getSubImage().getHeight(alt) / xrView->getSwapchain()->getHeight()));
+        }
+
+        auto *stateSet = slave._camera->getStateSet();
+        if (stateSet)
+            updateIndexedViewports(stateSet, _viewIndices.size(), alt);
     }
 
     slave.updateSlaveImplementation(view);

@@ -252,21 +252,12 @@ osg::ref_ptr<osg::Texture> XRState::XRSwapchain::getOsgTexture(const osg::FrameS
 
 XRState::XRView::XRView(XRState *state,
                         uint32_t viewIndex,
-                        osg::ref_ptr<XRSwapchain> swapchain) :
-    _state(state),
-    _swapchainSubImage(swapchain),
-    _viewIndex(viewIndex)
-{
-}
-
-XRState::XRView::XRView(XRState *state,
-                        uint32_t viewIndex,
                         osg::ref_ptr<XRSwapchain> swapchain,
                         const OpenXR::System::ViewConfiguration::View::Viewport &viewport) :
     _state(state),
-    _swapchainSubImage(swapchain, viewport),
     _viewIndex(viewIndex)
 {
+    _swapchainSubImage = XRSwapchain::SubImage(swapchain, viewport);
 }
 
 XRState::XRView::~XRView()
@@ -331,11 +322,13 @@ void XRState::XRView::endFrame(OpenXR::Session::Frame *frame)
 XRState::AppSubView::AppSubView(XRState::XRView *xrView,
                                 int parentSubView,
                                 const osg::Matrix &viewMatrix,
-                                const osg::Matrix &projectionMatrix) :
+                                const osg::Matrix &projectionMatrix,
+                                unsigned int alt) :
     _xrView(xrView),
     _parentSubView(parentSubView),
     _viewMatrix(viewMatrix),
-    _projectionMatrix(projectionMatrix)
+    _projectionMatrix(projectionMatrix),
+    _altView(alt)
 {
 }
 
@@ -359,8 +352,8 @@ View::SubView::Viewport XRState::AppSubView::getViewport() const
     return View::SubView::Viewport{
         (double)_xrView->getSubImage().getX(),
         (double)_xrView->getSubImage().getY(),
-        (double)_xrView->getSubImage().getWidth(),
-        (double)_xrView->getSubImage().getHeight()
+        (double)_xrView->getSubImage().getWidth(_altView),
+        (double)_xrView->getSubImage().getHeight(_altView)
     };
 }
 
@@ -1418,10 +1411,11 @@ bool XRState::validateMode(Settings::ViewConfiguration viewConfig,
         if (viewConfigInfo)
         {
             auto &views = viewConfigInfo->getViews();
+            unsigned int altMain = OpenXR::System::ALTVIEW_MAIN;
             if (views.size() != 2)
                 outErrors.push_back("OpenXR: View count must be 2");
-            else if (views[0].getRecommendedWidth() != views[1].getRecommendedWidth() ||
-                     views[0].getRecommendedHeight() != views[1].getRecommendedHeight())
+            else if (views[0].getRecommendedWidth(altMain) != views[1].getRecommendedWidth(altMain) ||
+                     views[0].getRecommendedHeight(altMain) != views[1].getRecommendedHeight(altMain))
                 outErrors.push_back("OpenXR: Views must have matching recommended widths and heights");
         }
     }
@@ -2096,7 +2090,8 @@ bool XRState::setupMultipleSwapchains(int64_t format, int64_t depthFormat,
             _xrViews.resize(0);
             return false; // failure
         }
-        osg::ref_ptr<XRView> xrView = new XRView(this, i, xrSwapchain);
+        osg::ref_ptr<XRView> xrView = new XRView(this, i, xrSwapchain,
+                                                 vcView);
         if (!xrView.valid())
         {
             _xrViews.resize(0);

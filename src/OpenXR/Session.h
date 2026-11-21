@@ -371,6 +371,10 @@ class Session : public osg::Referenced
                     checkLocateViews();
                     return _views[index].pose;
                 }
+                unsigned int getAltView() const
+                {
+                    return System::ALTVIEW_MAIN;
+                }
 
                 // Modifiers
 

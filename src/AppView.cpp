@@ -5,6 +5,8 @@
 
 #include <osg/ViewportIndexed>
 
+#include <cassert>
+
 using namespace osgXR;
 
 AppView::AppView(XRState *state,
@@ -52,6 +54,35 @@ View::Flags AppView::getCamFlagsAndDrop(osg::Camera* cam)
     return ret;
 }
 
+class ViewportIndexedAlt : public osg::ViewportIndexed
+{
+    public:
+        template <typename VAL>
+        ViewportIndexedAlt(unsigned int index,
+                           VAL x, VAL y,
+                           VAL width[OpenXR::System::ALTVIEW_COUNT],
+                           VAL height[OpenXR::System::ALTVIEW_COUNT])
+            : osg::ViewportIndexed(index, x, y, width[0], height[0])
+        {
+            for (unsigned int alt = 0; alt < OpenXR::System::ALTVIEW_COUNT; ++alt)
+            {
+                _widthAlt[alt] = width[alt];
+                _heightAlt[alt] = height[alt];
+            }
+        }
+
+        void setAlt(unsigned int alt)
+        {
+            assert(alt < OpenXR::System::ALTVIEW_COUNT);
+            width() = _widthAlt[alt];
+            height() = _heightAlt[alt];
+        }
+
+    protected:
+        value_type _widthAlt[OpenXR::System::ALTVIEW_COUNT];
+        value_type _heightAlt[OpenXR::System::ALTVIEW_COUNT];
+};
+
 void AppView::setupIndexedViewports(osg::StateSet *stateSet,
                                     const std::vector<uint32_t> &viewIndices,
                                     uint32_t width, uint32_t height,
@@ -62,28 +93,50 @@ void AppView::setupIndexedViewports(osg::StateSet *stateSet,
         XRState::XRView *xrView = _state->getView(viewIndices[i]);
         uint32_t x = 0;
         uint32_t y = 0;
-        uint32_t w = width;
-        uint32_t h = height;
+        uint32_t w[OpenXR::System::ALTVIEW_COUNT];
+        uint32_t h[OpenXR::System::ALTVIEW_COUNT];
+        for (unsigned int alt = 0; alt < OpenXR::System::ALTVIEW_COUNT; ++alt)
+        {
+            w[alt] = width;
+            h[alt] = height;
+        }
         if (flags & View::CAM_MVR_FIXED_WIDTH_BIT) {
             if (_state->getSwapchainMode() == Settings::SwapchainMode::SWAPCHAIN_SINGLE) {
                 x = i * width / viewIndices.size();
-                w = width / viewIndices.size();
+                for (auto &wAlt: w)
+                    wAlt = width / viewIndices.size();
             }
         } else {
             uint32_t swapchainWidth = xrView->getSwapchain()->getWidth();
             x = xrView->getSubImage().getX() * width / swapchainWidth;
-            w = xrView->getSubImage().getWidth() * width / swapchainWidth;
+            for (unsigned int alt = 0; alt < OpenXR::System::ALTVIEW_COUNT; ++alt)
+                w[alt] = xrView->getSubImage().getWidth(alt) * width / swapchainWidth;
         }
         if (flags & View::CAM_MVR_FIXED_HEIGHT_BIT) {
             if (_state->getSwapchainMode() == Settings::SwapchainMode::SWAPCHAIN_SINGLE) {
                 y = 0;
-                h = height;
+                for (auto &hAlt: h)
+                    hAlt = height;
             }
         } else {
             uint32_t swapchainHeight = xrView->getSwapchain()->getHeight();
             y = xrView->getSubImage().getY() * height / swapchainHeight;
-            h = xrView->getSubImage().getHeight() * height / swapchainHeight;
+            for (unsigned int alt = 0; alt < OpenXR::System::ALTVIEW_COUNT; ++alt)
+                h[alt] = xrView->getSubImage().getHeight(alt) * height / swapchainHeight;
         }
-        stateSet->setAttribute(new osg::ViewportIndexed(i, x, y, w, h));
+        stateSet->setAttribute(new ViewportIndexedAlt(i, x, y, w, h));
+    }
+}
+
+void AppView::updateIndexedViewports(osg::StateSet *stateSet,
+                                     unsigned int viewCount,
+                                     unsigned int alt)
+{
+    for (unsigned int i = 0; i < viewCount; ++i)
+    {
+        auto *attr = stateSet->getAttribute(osg::StateAttribute::VIEWPORTINDEXED, i);
+        auto *vp = static_cast<ViewportIndexedAlt *>(attr);
+        if (vp)
+            vp->setAlt(alt);
     }
 }

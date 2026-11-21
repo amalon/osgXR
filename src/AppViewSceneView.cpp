@@ -205,6 +205,9 @@ void AppViewSceneView::removeSlave(osg::Camera *slaveCamera)
 
 void AppViewSceneView::setupCamera(osg::Camera *camera, View::Flags flags)
 {
+    // SceneView doesn't support alternate viewports
+    unsigned int alt = OpenXR::System::ALTVIEW_MAIN;
+
     if (flags & View::CAM_TOXR_BIT)
     {
         XRState::XRView *xrView = _state->getView(_viewIndices[0]);
@@ -294,8 +297,8 @@ void AppViewSceneView::setupCamera(osg::Camera *camera, View::Flags flags)
                     osg::Vec2((float)xrView->getSubImage().getX() / xrView->getSwapchain()->getWidth(),
                               (float)xrView->getSubImage().getY() / xrView->getSwapchain()->getHeight()));
                 _uniformViewportScales->setElement(i,
-                    osg::Vec2((float)xrView->getSubImage().getWidth() / xrView->getSwapchain()->getWidth(),
-                              (float)xrView->getSubImage().getHeight() / xrView->getSwapchain()->getHeight()));
+                    osg::Vec2((float)xrView->getSubImage().getWidth(alt) / xrView->getSwapchain()->getWidth(),
+                              (float)xrView->getSubImage().getHeight(alt) / xrView->getSwapchain()->getHeight()));
             }
         }
         stateSet->addUniform(_uniformViewIndexPriv);
@@ -321,6 +324,8 @@ void AppViewSceneView::updateSlave(osg::View &view,
     {
         if (frame->isPositionValid() && frame->isOrientationValid())
         {
+            unsigned int alt = frame->getAltView();
+
             for (int eye = 0; eye < 2; ++eye)
             {
                 uint32_t viewIndex = _viewIndices[eye];
@@ -353,7 +358,8 @@ void AppViewSceneView::updateSlave(osg::View &view,
                     if (cb)
                     {
                         XRState::AppSubView subview(_state->getView(viewIndex),
-                                                    -1, viewOffsetInv, projMat);
+                                                    -1, viewOffsetInv, projMat,
+                                                    alt);
                         cb->updateSubView(this, eye, subview);
                     }
                 }

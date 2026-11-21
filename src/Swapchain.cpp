@@ -325,12 +325,17 @@ OpenXR::SwapchainGroupSubImage Swapchain::Private::convertSubImage(const SubImag
     OpenXR::System::ViewConfiguration::View::Viewport vp{};
     vp.x = subImage.getX();
     vp.y = subImage.getY();
-    vp.width = subImage.getWidth();
-    if (!vp.width)
-        vp.width = _width;
-    vp.height = subImage.getHeight();
-    if (!vp.height)
-        vp.height = _height;
+    vp.width[0] = subImage.getWidth();
+    if (!vp.width[0])
+        vp.width[0] = _width;
+    vp.height[0] = subImage.getHeight();
+    if (!vp.height[0])
+        vp.height[0] = _height;
+    for (unsigned int alt = 1; alt < OpenXR::System::ALTVIEW_COUNT; ++alt)
+    {
+        vp.width[alt] = vp.width[0];
+        vp.height[alt] = vp.height[0];
+    }
     return OpenXR::SwapchainGroupSubImage(_swapchain.get(), vp);
 }
 

@@ -9,6 +9,7 @@
 #include <osg/DisplaySettings>
 #include <osg/ref_ptr>
 
+#include <cassert>
 #include <algorithm>
 #include <vector>
 
@@ -19,6 +20,12 @@ namespace OpenXR {
 class System
 {
     public:
+
+        // Alternate view dimensions
+        typedef enum {
+            ALTVIEW_MAIN = 0,
+            ALTVIEW_COUNT
+        } Alt;
 
         System(Instance *instance, XrSystemId systemId) :
             _instance(instance),
@@ -111,7 +118,11 @@ class System
 
                         struct Viewport
                         {
-                            uint32_t x, y, width, height, arrayIndex;
+                            uint32_t x;
+                            uint32_t y;
+                            uint32_t width[ALTVIEW_COUNT];
+                            uint32_t height[ALTVIEW_COUNT];
+                            uint32_t arrayIndex;
                         };
 
                         /// Construct an empty view ready for tiling.
@@ -124,33 +135,80 @@ class System
                              uint32_t recommendedHeight,
                              uint32_t recommendedSamples = 1,
                              uint32_t recommendedArraySize = 1) :
-                            _recommendedWidth(recommendedWidth),
-                            _recommendedHeight(recommendedHeight),
                             _recommendedSamples(recommendedSamples),
                             _recommendedArraySize(recommendedArraySize)
                         {
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                            {
+                                _recommendedWidth[alt] = recommendedWidth;
+                                _recommendedHeight[alt] = recommendedHeight;
+                            }
                         }
 
                         /// Construct a view from OpenXR.
                         View(const XrViewConfigurationView &view) :
-                            _recommendedWidth(view.recommendedImageRectWidth),
-                            _recommendedHeight(view.recommendedImageRectHeight),
                             _recommendedSamples(view.recommendedSwapchainSampleCount),
                             _recommendedArraySize(1),
                             _maxWidth(view.maxImageRectWidth),
                             _maxHeight(view.maxImageRectHeight),
                             _maxSamples(view.maxSwapchainSampleCount)
                         {
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                            {
+                                _recommendedWidth[alt] = view.recommendedImageRectWidth;
+                                _recommendedHeight[alt] = view.recommendedImageRectHeight;
+                            }
                         }
 
-                        uint32_t getRecommendedWidth() const
+                        /// Set alternate dimensions from an XR view config.
+                        void setAlt(unsigned int alt,
+                                    const XrViewConfigurationView &view)
                         {
-                            return _recommendedWidth;
+                            assert(alt < ALTVIEW_COUNT);
+                            _recommendedWidth[alt] = view.recommendedImageRectWidth;
+                            _recommendedHeight[alt] = view.recommendedImageRectHeight;
                         }
 
-                        uint32_t getRecommendedHeight() const
+                        /// Combine widths to allow for all alternates.
+                        uint32_t getRecommendedWidthMax() const
                         {
-                            return _recommendedHeight;
+                            uint32_t w = 0;
+                            for (auto altW: _recommendedWidth)
+                                w = std::max(w, altW);
+                            return w;
+                        }
+
+                        uint32_t getRecommendedWidth(unsigned int alt) const
+                        {
+                            assert(alt < ALTVIEW_COUNT);
+                            return _recommendedWidth[alt];
+                        }
+
+                        void setRecommendedWidth(uint32_t width)
+                        {
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                                _recommendedWidth[alt] = width;
+                        }
+
+                        /// Combine heights to allow for all alternates.
+                        uint32_t getRecommendedHeightMax() const
+                        {
+                            uint32_t h = 0;
+                            for (auto altH: _recommendedHeight)
+                                h = std::max(h, altH);
+                            return h;
+                        }
+
+                        uint32_t getRecommendedHeight(unsigned int alt) const
+                        {
+                            assert(alt < ALTVIEW_COUNT);
+                            return _recommendedHeight[alt];
+                        }
+
+                        void setRecommendedHeight(uint32_t height)
+                        {
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                                _recommendedHeight[alt] = height;
                         }
 
                         uint32_t getRecommendedArraySize() const
@@ -187,29 +245,50 @@ class System
                          */
                         void alignSize(uint32_t mask)
                         {
-                            // Align up
-                            _recommendedWidth = (_recommendedWidth + mask) & ~mask;
-                            _recommendedHeight = (_recommendedHeight + mask) & ~mask;
-                            // But if result exceeds max, align down
-                            if (_maxWidth && _recommendedWidth > _maxWidth)
-                                _recommendedWidth = _maxWidth & ~mask;
-                            if (_maxHeight && _recommendedHeight > _maxHeight)
-                                _recommendedHeight = _maxHeight & ~mask;
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                            {
+                                // Align up
+                                _recommendedWidth[alt] = (_recommendedWidth[alt] + mask) & ~mask;
+                                _recommendedHeight[alt] = (_recommendedHeight[alt] + mask) & ~mask;
+                                // But if result exceeds max, align down
+                                if (_maxWidth && _recommendedWidth[alt] > _maxWidth)
+                                    _recommendedWidth[alt] = _maxWidth & ~mask;
+                                if (_maxHeight && _recommendedHeight[alt] > _maxHeight)
+                                    _recommendedHeight[alt] = _maxHeight & ~mask;
+                            }
+                        }
+
+                        /// Convert straight to a viewport struct
+                        operator struct Viewport() const
+                        {
+                            struct Viewport vp;
+                            vp.x = 0;
+                            vp.y = 0;
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                            {
+                                vp.width[alt] = _recommendedWidth[alt];
+                                vp.height[alt] = _recommendedHeight[alt];
+                            }
+                            vp.arrayIndex = 0;
+                            return vp;
                         }
 
                         /// Tile another view horizontally after this one
                         struct Viewport tileHorizontally(const View &other)
                         {
                             struct Viewport vp;
-                            vp.x = _recommendedWidth;
+                            vp.x = getRecommendedWidthMax();
                             vp.y = 0;
-                            vp.width = other._recommendedWidth;
-                            vp.height = other._recommendedHeight;
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                            {
+                                vp.width[alt] = other._recommendedWidth[alt];
+                                vp.height[alt] = other._recommendedHeight[alt];
+                            }
                             vp.arrayIndex = 0;
 
-                            _recommendedWidth += vp.width;
-                            _recommendedHeight = std::max(_recommendedHeight,
-                                                          vp.height);
+                            setRecommendedWidth(vp.x + other.getRecommendedWidthMax());
+                            setRecommendedHeight(std::max(getRecommendedHeightMax(),
+                                                          other.getRecommendedHeightMax()));
                             _recommendedArraySize = 1;
                             return vp;
                         }
@@ -220,21 +299,24 @@ class System
                             struct Viewport vp;
                             vp.x = 0;
                             vp.y = 0;
-                            vp.width = other._recommendedWidth;
-                            vp.height = other._recommendedHeight;
+                            for (unsigned int alt = 0; alt < ALTVIEW_COUNT; ++alt)
+                            {
+                                vp.width[alt] = other._recommendedWidth[alt];
+                                vp.height[alt] = other._recommendedHeight[alt];
+                            }
                             vp.arrayIndex = _recommendedArraySize++;
 
-                            _recommendedWidth = std::max(_recommendedWidth,
-                                                         vp.width);
-                            _recommendedHeight = std::max(_recommendedHeight,
-                                                          vp.height);
+                            setRecommendedWidth(std::max(getRecommendedWidthMax(),
+                                                         other.getRecommendedWidthMax()));
+                            setRecommendedHeight(std::max(getRecommendedHeightMax(),
+                                                          other.getRecommendedHeightMax()));
                             return vp;
                         }
 
                     protected:
 
-                        uint32_t _recommendedWidth{0};
-                        uint32_t _recommendedHeight{0};
+                        uint32_t _recommendedWidth[ALTVIEW_COUNT]{};
+                        uint32_t _recommendedHeight[ALTVIEW_COUNT]{};
                         uint32_t _recommendedSamples{1};
                         uint32_t _recommendedArraySize{0};
                         uint32_t _maxWidth{0};
