@@ -1062,8 +1062,20 @@ XRState::UpResult XRState::upSession()
     _settingsCopy.setDepthBits(_settings->getDepthBits());
     _settingsCopy.setStencilBits(_settings->getStencilBits());
 
+    // Stop threading to prevent the GL context being bound in another thread
+    // during chooseMode() and certain OpenXR calls (session & swapchain
+    // handling).
+    if (_viewer.valid())
+        _viewer->stopThreading();
+
+    // Ensure the GL context is current for chooseMode()
+    _window->makeCurrent();
+
     // Choose a view configuration, VR mode, and swapchain mode
     chooseMode(&_viewConfig, &_vrMode, &_swapchainMode);
+
+    if (_wasThreading)
+        _window->releaseContext();
 
     XrViewConfigurationType xrViewConfig = toXr(_viewConfig);
     _chosenViewConfig = _system->getViewConfiguration(xrViewConfig);
@@ -1110,11 +1122,6 @@ XRState::UpResult XRState::upSession()
         OSG_WARN << "osgXR: VisibilityMask extension not supported, visibility masking will be disabled" << std::endl;
         _useVisibilityMask = false;
     }
-
-    // Stop threading to prevent the GL context being bound in another thread
-    // during certain OpenXR calls (session & swapchain handling).
-    if (_viewer.valid())
-        _viewer->stopThreading();
 
     // Create session using the GraphicsWindow
     _session = new OpenXR::Session(_system, _window.get());
@@ -1381,10 +1388,22 @@ bool XRState::validateMode(Settings::ViewConfiguration viewConfig,
     {
         if (!XRFramebuffer::supportsMultiview(*state))
             outErrors.push_back("OpenSceneGraph: GL_OVR_multiview2 support required");
-        if (!osg::isGLExtensionSupported(contextID, "GL_OVR_multiview2"))
-            outErrors.push_back("OpenGL: GL_OVR_multiview2 required");
         if (!osg::isGLExtensionSupported(contextID, "GL_ARB_shader_viewport_layer_array"))
             outErrors.push_back("OpenGL: GL_ARB_shader_viewport_layer_array required");
+
+        if (!osg::isGLExtensionSupported(contextID, "GL_OVR_multiview2"))
+        {
+            outErrors.push_back("OpenGL: GL_OVR_multiview2 required");
+        }
+        else if (viewConfigInfo)
+        {
+            auto &views = viewConfigInfo->getViews();
+            GLint maxViews = 0;
+            // GL context must be current
+            glGetIntegerv(GL_MAX_VIEWS_OVR, &maxViews);
+            if ((int)views.size() > maxViews)
+                outErrors.push_back("OpenGL: View count exceeds GL_MAX_VIEWS_OVR");
+        }
     }
 
     return outErrors.empty();

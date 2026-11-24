@@ -547,6 +547,7 @@ class XRState : public OpenXR::EventHandler
 
         /**
          * Validate a particular VR and swapchain mode combination.
+         * GL context must be current.
          * @param[in]  viewConfig    View configuration.
          * @param[in]  vrMode        VR mode.
          * @param[in]  swapchainMode Swapchain mode.
@@ -559,6 +560,7 @@ class XRState : public OpenXR::EventHandler
                           std::vector<const char *> &outErrors) const;
         /**
          * Choose a VR and swapchain mode.
+         * GL context must be current for validateMode().
          * @param[out] outViewConfig    Pointer to write chosen view
          *                              configuration to.
          * @param[out] outVRMode        Pointer to write chosen VR mode to.
