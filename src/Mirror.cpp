@@ -10,6 +10,13 @@
 
 using namespace osgXR;
 
+static const std::string vertSrc =
+#include "generated/Mirror.vert.h"
+;
+static const std::string fragSrc =
+#include "generated/Mirror.frag.h"
+;
+
 static osg::ref_ptr<osg::Program> shaderProgram;
 static unsigned int mirrorCount = 0;
 
@@ -20,31 +27,6 @@ Mirror::Mirror(Manager *manager, osg::Camera *camera) :
 {
     if (!shaderProgram.valid())
     {
-        const char* vertSrc =
-            "#version 140\n"
-            "out vec3 texcoord;\n"
-            "void main()\n"
-            "{\n"
-            "    // Discard gl_Vertex.z, which stores array index\n"
-            "    gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex.xyww;\n"
-            "    texcoord.st = gl_MultiTexCoord0.st;\n"
-            "    texcoord.p = gl_Vertex.z;\n"
-            "}\n";
-        const char* fragSrc =
-            "#version 140\n"
-            "#pragma import_defines (OSGXR_SWAPCHAIN_LAYERED)\n"
-            "in vec3 texcoord;\n"
-            "#ifdef OSGXR_SWAPCHAIN_LAYERED\n"
-            "    uniform sampler2DArray tex;\n"
-            "    #define TEXCOORD texcoord\n"
-            "#else\n"
-            "    uniform sampler2D tex;\n"
-            "    #define TEXCOORD texcoord.st\n"
-            "#endif\n"
-            "void main()\n"
-            "{\n"
-            "    gl_FragColor = texture(tex, TEXCOORD);\n"
-            "}\n";
         auto* vertShader = new osg::Shader(osg::Shader::VERTEX, vertSrc);
         auto* fragShader = new osg::Shader(osg::Shader::FRAGMENT, fragSrc);
         auto* program = new osg::Program();

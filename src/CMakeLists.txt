@@ -85,6 +85,12 @@ set(osgXR_SRCS
     projection.cpp
 )
 
+# Shaders
+set(osgXR_GLSL
+    Mirror.vert
+    Mirror.frag
+)
+
 # Win32 graphics binding
 if(WIN32)
     list(APPEND osgXR_SRCS
@@ -127,11 +133,49 @@ set(osgXR_VERSION_HEADER "${PROJECT_BINARY_DIR}/include/generated/Version.h")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Version.h.in"
                "${osgXR_VERSION_HEADER}")
 
-# Generate  "osgXR/Config" header
+# Generate a "osgXR/Config" header
 set(osgXR_CONFIG_HEADER "${PROJECT_BINARY_DIR}/include/osgXR/Config")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Config.in"
                "${osgXR_CONFIG_HEADER}")
 list(APPEND osgXR_HEADERS "${osgXR_CONFIG_HEADER}")
+
+# Validate GLSL shaders
+find_program(GLSLANGVALIDATOR "glslangValidator")
+mark_as_advanced(FORCE GLSLANGVALIDATOR)
+if (GLSLANGVALIDATOR)
+    message(STATUS "glslangValidator found: ${GLSLANGVALIDATOR}")
+
+    add_custom_target(validate_shaders_unlayered
+        COMMAND ${GLSLANGVALIDATOR} -l --quiet ${osgXR_GLSL}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+    )
+    add_custom_target(validate_shaders_layered
+        COMMAND ${GLSLANGVALIDATOR} -DOSGXR_SWAPCHAIN_LAYERED -l --quiet ${osgXR_GLSL}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+    )
+    add_dependencies(osgXR
+        validate_shaders_layered
+        validate_shaders_unlayered
+    )
+else()
+    message(STATUS "glslangValidator not found!")
+endif()
+
+# Wrap shaders with raw string literals
+file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/include/generated/")
+foreach(GLSL_FILE IN LISTS osgXR_GLSL)
+    add_custom_command(
+        OUTPUT "${PROJECT_BINARY_DIR}/include/generated/${GLSL_FILE}.h"
+        COMMAND ${CMAKE_COMMAND} -P wrap.cmake "${GLSL_FILE}" "${PROJECT_BINARY_DIR}/include/generated/${GLSL_FILE}.h"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+        DEPENDS wrap.cmake "${GLSL_FILE}"
+        COMMENT "Wrap ${GLSL_FILE}"
+    )
+    add_custom_target(wrap_${GLSL_FILE}
+        DEPENDS "${PROJECT_BINARY_DIR}/include/generated/${GLSL_FILE}.h"
+    )
+    add_dependencies(osgXR wrap_${GLSL_FILE})
+endforeach()
 
 # Ensure required C++ standards are available
 target_compile_features(osgXR
