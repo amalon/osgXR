@@ -528,6 +528,18 @@ class XRState : public OpenXR::EventHandler
                     height = (float)subImage.getHeightMax() / h;
                     arrayIndex = subImage.getArrayIndex();
                 }
+
+                TextureRect(const OpenXR::SwapchainGroup::SubImage &subImage,
+                            unsigned int alt)
+                {
+                    float w = subImage.getSwapchainGroup()->getWidth();
+                    float h = subImage.getSwapchainGroup()->getHeight();
+                    x = (float)subImage.getX() / w;
+                    y = (float)subImage.getY() / h;
+                    width = (float)subImage.getWidth(alt) / w;
+                    height = (float)subImage.getHeight(alt) / h;
+                    arrayIndex = subImage.getArrayIndex();
+                }
         };
 
         unsigned int getViewCount() const

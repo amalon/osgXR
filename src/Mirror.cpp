@@ -143,11 +143,13 @@ class MirrorPreDrawCallback : public osg::Camera::DrawCallback
         MirrorPreDrawCallback(osg::ref_ptr<XRState> xrState,
                               osg::ref_ptr<osg::StateSet> stateSet,
                               osg::ref_ptr<osg::Uniform> posRect,
+                              osg::ref_ptr<osg::Uniform> texRect,
                               unsigned int viewIndex,
                               int parentViewIndex) :
             _xrState(xrState),
             _stateSet(stateSet),
             _uniformPosRect(posRect),
+            _uniformTexRect(texRect),
             _viewIndex(viewIndex),
             _parentViewIndex(parentViewIndex)
         {
@@ -180,8 +182,15 @@ class MirrorPreDrawCallback : public osg::Camera::DrawCallback
                                   (tan(insetFov.angleRight) - tanInsetLeft) * xScale,
                                   (tan(insetFov.angleUp) - tanInsetDown) * yScale);
 
+                    // Find texture rect based on alt
+                    XRState::XRView *xrView = _xrState->getView(_viewIndex);
+                    unsigned int alt = frame->getAltView();
+                    XRState::TextureRect rect(xrView->getSubImage(), alt);
+                    osg::Vec4 tex(rect.x, rect.y, rect.width, rect.height);
+
                     // Update uniforms
                     _uniformPosRect->set(pos);
+                    _uniformTexRect->set(tex);
                 }
             }
         }
@@ -191,6 +200,7 @@ class MirrorPreDrawCallback : public osg::Camera::DrawCallback
         osg::observer_ptr<XRState> _xrState;
         osg::ref_ptr<osg::StateSet> _stateSet;
         osg::ref_ptr<osg::Uniform> _uniformPosRect;
+        osg::ref_ptr<osg::Uniform> _uniformTexRect;
         osg::Vec4 _posRectFull;
         unsigned int _viewIndex;
         int _parentViewIndex;
@@ -240,8 +250,7 @@ void Mirror::setupQuad(unsigned int viewIndex, int parentViewIndex,
                                   osg::Vec3(0.0f, 0.0f, rect.arrayIndex),
                                   osg::Vec3(1.0f, 0.0f, 0.0f),
                                   osg::Vec3(0.0f, 1.0f, 0.0f),
-                                  rect.x, rect.y,
-                                  rect.x + rect.width, rect.y + rect.height));
+                                  0.0f, 0.0f, 1.0f, 1.0f));
 
     osg::ref_ptr<osg::StateSet> state = quad->getOrCreateStateSet();
     int forceOff = osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED;
@@ -253,9 +262,13 @@ void Mirror::setupQuad(unsigned int viewIndex, int parentViewIndex,
     // Always use shaders, so we can dynamically control texture rect
     auto *uniformPosRect = new osg::Uniform("posRect",
                                             osg::Vec4(x, 0.0f, w, 1.0f));
+    auto *uniformTexRect = new osg::Uniform("texRect",
+                                            osg::Vec4(rect.x, rect.y,
+                                                      rect.width, rect.height));
     state->setAttribute(shaderProgram);
     state->addUniform(new osg::Uniform("tex", 0));
     state->addUniform(uniformPosRect);
+    state->addUniform(uniformTexRect);
     if (xrState->getSwapchainMode() == Settings::SWAPCHAIN_LAYERED)
         state->setDefine("OSGXR_SWAPCHAIN_LAYERED");
 
@@ -264,8 +277,8 @@ void Mirror::setupQuad(unsigned int viewIndex, int parentViewIndex,
     // Set a callback so we can switch the texture to the active swapchain image
     // We may as well update the uniforms here too
     auto *preDraw = new MirrorPreDrawCallback(_manager->_getXrState(), state,
-                                              uniformPosRect, viewIndex,
-                                              parentViewIndex);
+                                              uniformPosRect, uniformTexRect,
+                                              viewIndex, parentViewIndex);
     _camera->addPreDrawCallback(preDraw);
     _camera->addPostDrawCallback(new MirrorPostDrawCallback(state));
 }
