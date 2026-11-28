@@ -87,7 +87,7 @@ void Mirror::_init()
                     width = 0.5f;
                     incompleteMask = 0x3;
                 }
-                // Draw only left or right views
+                // Draw only left or right views, including insets
                 for (unsigned int i = 0; i < viewCount; ++i)
                 {
                     XRState::XRView *xrView = xrState->getView(i);
@@ -96,11 +96,9 @@ void Mirror::_init()
                     {
                         int parent = xrView->getParentViewIndex();
                         unsigned int column = (viewType & View::SubView::SUBVIEW_RIGHT_BIT) ? xScale : 0;
+                        setupQuad(i, parent, column * 0.5f, width);
                         if (parent < 0)
-                        {
-                            setupQuad(i, column * 0.5f, width);
                             incompleteMask &= ~(1u << column);
-                        }
                     }
                 }
                 break;
@@ -114,8 +112,19 @@ void Mirror::_init()
             int viewIndex = mirrorSettings->getMirrorViewIndex();
             if (viewIndex < 0 || viewIndex >= (int)viewCount)
                 viewIndex = 0;
-            setupQuad(viewIndex, 0.0f, 1.0f);
-            incompleteMask &= ~0x1;
+
+            for (unsigned int i = 0; i < viewCount; ++i)
+            {
+                // Draw viewIndex and overlay any inset view
+                XRState::XRView *xrView = xrState->getView(i);
+                int parent = xrView->getParentViewIndex();
+                if ((int)i == viewIndex || parent == viewIndex)
+                {
+                    setupQuad(i, parent, 0.0f, 1.0f);
+                    if (parent < 0)
+                        incompleteMask &= ~0x1;
+                }
+            }
         }
         break;
     }
@@ -133,11 +142,16 @@ class MirrorPreDrawCallback : public osg::Camera::DrawCallback
 
         MirrorPreDrawCallback(osg::ref_ptr<XRState> xrState,
                               osg::ref_ptr<osg::StateSet> stateSet,
-                              unsigned int viewIndex) :
+                              osg::ref_ptr<osg::Uniform> posRect,
+                              unsigned int viewIndex,
+                              int parentViewIndex) :
             _xrState(xrState),
             _stateSet(stateSet),
-            _viewIndex(viewIndex)
+            _uniformPosRect(posRect),
+            _viewIndex(viewIndex),
+            _parentViewIndex(parentViewIndex)
         {
+            _uniformPosRect->get(_posRectFull);
         }
 
         void operator()(osg::RenderInfo& renderInfo) const override
@@ -145,13 +159,41 @@ class MirrorPreDrawCallback : public osg::Camera::DrawCallback
             const osg::FrameStamp *stamp = renderInfo.getState()->getFrameStamp();
             _stateSet->setTextureAttributeAndModes(0,
                                 _xrState->getViewTexture(_viewIndex, stamp));
+
+            // Update inset position
+            if (_parentViewIndex >= 0)
+            {
+                auto frame = _xrState->getFrame(stamp);
+                if (frame)
+                {
+                    // Find inset FOV scaled to mirror coordinates
+                    XrFovf parentFov = frame->getViewFov(_parentViewIndex);
+                    XrFovf insetFov = frame->getViewFov(_viewIndex);
+                    float tanParentLeft = tan(parentFov.angleLeft);
+                    float tanParentDown = tan(parentFov.angleDown);
+                    float tanInsetLeft = tan(insetFov.angleLeft);
+                    float tanInsetDown = tan(insetFov.angleDown);
+                    float xScale = _posRectFull.z() / (tan(parentFov.angleRight) - tanParentLeft);
+                    float yScale = _posRectFull.w() / (tan(parentFov.angleUp) - tanParentDown);
+                    osg::Vec4 pos(_posRectFull.x() + (tanInsetLeft - tanParentLeft) * xScale,
+                                  _posRectFull.y() + (tanInsetDown - tanParentDown) * yScale,
+                                  (tan(insetFov.angleRight) - tanInsetLeft) * xScale,
+                                  (tan(insetFov.angleUp) - tanInsetDown) * yScale);
+
+                    // Update uniforms
+                    _uniformPosRect->set(pos);
+                }
+            }
         }
 
     protected:
 
         osg::observer_ptr<XRState> _xrState;
         osg::ref_ptr<osg::StateSet> _stateSet;
+        osg::ref_ptr<osg::Uniform> _uniformPosRect;
+        osg::Vec4 _posRectFull;
         unsigned int _viewIndex;
+        int _parentViewIndex;
 };
 
 class MirrorPostDrawCallback : public osg::Camera::DrawCallback
@@ -175,7 +217,7 @@ class MirrorPostDrawCallback : public osg::Camera::DrawCallback
 
 }
 
-void Mirror::setupQuad(unsigned int viewIndex,
+void Mirror::setupQuad(unsigned int viewIndex, int parentViewIndex,
                        float x, float w)
 {
     XRState *xrState = _manager->_getXrState();
@@ -195,8 +237,8 @@ void Mirror::setupQuad(unsigned int viewIndex,
     XRState::TextureRect rect = xrState->getViewTextureRect(viewIndex);
     // Z cooordinate stores array index
     quad->addDrawable(osg::createTexturedQuadGeometry(
-                                  osg::Vec3(x,    0.0f, rect.arrayIndex),
-                                  osg::Vec3(w,    0.0f, 0.0f),
+                                  osg::Vec3(0.0f, 0.0f, rect.arrayIndex),
+                                  osg::Vec3(1.0f, 0.0f, 0.0f),
                                   osg::Vec3(0.0f, 1.0f, 0.0f),
                                   rect.x, rect.y,
                                   rect.x + rect.width, rect.y + rect.height));
@@ -208,21 +250,22 @@ void Mirror::setupQuad(unsigned int viewIndex,
     state->setMode(GL_DEPTH_TEST, forceOff);
     state->setMode(GL_FRAMEBUFFER_SRGB, forceOn);
 
-    // Shaders are required with layered swapchains or with core profile
-    auto gc = _camera->getGraphicsContext();
-    bool layered = (xrState->getSwapchainMode() == Settings::SWAPCHAIN_LAYERED);
-    if (layered || gc->getState()->getUseVertexAttributeAliasing())
-    {
-        state->setAttribute(shaderProgram);
-        state->addUniform(new osg::Uniform("tex", 0));
-        if (layered)
-            state->setDefine("OSGXR_SWAPCHAIN_LAYERED");
-    }
+    // Always use shaders, so we can dynamically control texture rect
+    auto *uniformPosRect = new osg::Uniform("posRect",
+                                            osg::Vec4(x, 0.0f, w, 1.0f));
+    state->setAttribute(shaderProgram);
+    state->addUniform(new osg::Uniform("tex", 0));
+    state->addUniform(uniformPosRect);
+    if (xrState->getSwapchainMode() == Settings::SWAPCHAIN_LAYERED)
+        state->setDefine("OSGXR_SWAPCHAIN_LAYERED");
 
     _camera->addChild(quad);
 
     // Set a callback so we can switch the texture to the active swapchain image
-    _camera->addPreDrawCallback(new MirrorPreDrawCallback(_manager->_getXrState(),
-                                                          state, viewIndex));
+    // We may as well update the uniforms here too
+    auto *preDraw = new MirrorPreDrawCallback(_manager->_getXrState(), state,
+                                              uniformPosRect, viewIndex,
+                                              parentViewIndex);
+    _camera->addPreDrawCallback(preDraw);
     _camera->addPostDrawCallback(new MirrorPostDrawCallback(state));
 }

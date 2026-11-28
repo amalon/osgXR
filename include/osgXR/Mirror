@@ -35,7 +35,7 @@ class OSGXR_EXPORT Mirror : public osg::Referenced
 
     private:
 
-        void setupQuad(unsigned int viewIndex,
+        void setupQuad(unsigned int viewIndex, int parentViewIndex,
                        float x, float w);
 
         osg::observer_ptr<Manager> _manager;

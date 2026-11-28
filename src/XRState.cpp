@@ -2321,7 +2321,7 @@ osg::ref_ptr<osg::Geode> XRState::setupVisibilityMask(osg::Camera *camera, uint3
     return geode;
 }
 
-osg::ref_ptr<OpenXR::Session::Frame> XRState::getFrame(osg::FrameStamp *stamp)
+osg::ref_ptr<OpenXR::Session::Frame> XRState::getFrame(const osg::FrameStamp *stamp)
 {
     // Fast path
     osg::ref_ptr<OpenXR::Session::Frame> frame = _frames.getFrame(stamp);

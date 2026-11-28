@@ -493,7 +493,7 @@ class XRState : public OpenXR::EventHandler
         void onSessionStateFocus(OpenXR::Session *session) override;
         void onSessionStateUnfocus(OpenXR::Session *session) override;
 
-        osg::ref_ptr<OpenXR::Session::Frame> getFrame(osg::FrameStamp *stamp);
+        osg::ref_ptr<OpenXR::Session::Frame> getFrame(const osg::FrameStamp *stamp);
         void startRendering(osg::FrameStamp *stamp);
         void endFrame(osg::FrameStamp *stamp);
 
