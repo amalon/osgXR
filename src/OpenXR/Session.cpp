@@ -578,11 +578,12 @@ void Session::Frame::addLayer(osg::ref_ptr<CompositionLayer> layer)
     _layers.push_back(layer);
 }
 
-bool Session::Frame::begin()
+bool Session::Frame::begin(bool *frameDiscarded)
 {
     XrFrameBeginInfo frameBeginInfo{ XR_TYPE_FRAME_BEGIN_INFO };
-    return _begun = check(xrBeginFrame(_session->getXrSession(), &frameBeginInfo),
-                          "begin OpenXR frame");
+    XrResult res = xrBeginFrame(_session->getXrSession(), &frameBeginInfo);
+    *frameDiscarded = (res == XR_FRAME_DISCARDED);
+    return _begun = check(res, "begin OpenXR frame");
 }
 
 bool Session::Frame::end()

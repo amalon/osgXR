@@ -2179,7 +2179,11 @@ void XRState::startRendering(osg::FrameStamp *stamp)
     osg::ref_ptr<OpenXR::Session::Frame> frame = getFrame(stamp);
     if (frame.valid() && !frame->hasBegun())
     {
-        frame->begin();
+        bool frameDiscarded = false;
+        frame->begin(&frameDiscarded);
+        if (frameDiscarded)
+            _frames.killFramesBefore(stamp);
+
         _projectionLayer = new OpenXR::CompositionLayerProjection(_xrViews.size());
         _projectionLayer->setLayerFlags(XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT);
         _projectionLayer->setSpace(frame->getLocalSpace());

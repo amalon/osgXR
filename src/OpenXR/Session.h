@@ -396,7 +396,7 @@ class Session : public osg::Referenced
 
                 // Operations
 
-                bool begin();
+                bool begin(bool *frameDiscarded);
                 bool end();
 
             protected:

@@ -77,6 +77,26 @@ bool FrameStore::killFrame(FrameStore::Stamp stamp)
     return true;
 }
 
+bool FrameStore::killFramesBefore(FrameStore::Stamp stamp)
+{
+    unsigned int frameNumber = stamp->getFrameNumber();
+
+    OpenThreads::ScopedLock<OpenThreads::Mutex> lock(_mutex);
+
+    bool ret = false;
+    for (unsigned int i = 0; i < maxFrames; ++i)
+    {
+        if (_store[i].valid() &&
+            (int)(_store[i]->getOsgFrameNumber() - frameNumber) < 0)
+        {
+            _store[i] = nullptr;
+            ret = true;
+        }
+    }
+
+    return ret;
+}
+
 unsigned int FrameStore::countFrames() const
 {
     unsigned int ret = 0;
