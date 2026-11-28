@@ -2191,7 +2191,9 @@ void XRState::endFrame(osg::FrameStamp *stamp)
     osg::ref_ptr<OpenXR::Session::Frame> frame = _frames.getFrame(stamp);
     if (!frame.valid())
     {
-        OSG_WARN << "osgXR: OpenXR frame not waited for" << std::endl;
+        // This can happen if threading is disabled and the swap callback is
+        // called a second time for the same frame.
+        OSG_INFO << "osgXR: OpenXR frame already ended or not waited" << std::endl;
         return;
     }
     if (!frame->hasBegun())
