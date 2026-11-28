@@ -110,6 +110,8 @@ class OSGXR_EXPORT View : public osg::Referenced
                     SUBVIEW_RIGHT_BIT = 0x4,
                     SUBVIEW_INSET_BIT = 0x8,
 
+                    SUBVIEW_LEFT_RIGHT_BITS = SUBVIEW_LEFT_BIT | SUBVIEW_RIGHT_BIT,
+
                     SUBVIEW_LEFT_EYE = SUBVIEW_LEFT_BIT,
                     SUBVIEW_RIGHT_EYE = SUBVIEW_RIGHT_BIT,
                     SUBVIEW_LEFT_EYE_INSET = SUBVIEW_LEFT_BIT | SUBVIEW_INSET_BIT,

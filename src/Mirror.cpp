@@ -55,27 +55,74 @@ void Mirror::_init()
     // but fall back to the manager's mirror settings
     if (mirrorSettings->getMirrorMode() == MirrorSettings::MIRROR_AUTOMATIC)
         mirrorSettings = &_manager->_getSettings()->getMirrorSettings();
+
+    XRState *xrState = _manager->_getXrState();
+    unsigned int viewCount = xrState->getViewCount();
+
+    // Track unfilled parts of mirror
+    unsigned int incompleteMask = 0x1;
+
     switch (mirrorSettings->getMirrorMode())
     {
     case MirrorSettings::MIRROR_NONE:
-        // Draw nothing, but still clear the viewport
-        _camera->setClearMask(GL_COLOR_BUFFER_BIT);
         break;
+    case MirrorSettings::MIRROR_LEFT_RIGHT:
+        {
+            // Find what view types are provided
+            unsigned int viewTypes = 0;
+            for (unsigned int i = 0; i < viewCount; ++i)
+                viewTypes |= xrState->getView(i)->getViewType();
+
+            // We need at least left or right views
+            if (viewTypes & View::SubView::SUBVIEW_LEFT_RIGHT_BITS)
+            {
+                // If only left or right view present, use full mirror
+                unsigned int xScale = 0;
+                float width = 1.0f;
+                // If both left & right views present, split the mirror horizontally
+                if ((viewTypes & View::SubView::SUBVIEW_LEFT_RIGHT_BITS)
+                    == View::SubView::SUBVIEW_LEFT_RIGHT_BITS)
+                {
+                    xScale = 1;
+                    width = 0.5f;
+                    incompleteMask = 0x3;
+                }
+                // Draw only left or right views
+                for (unsigned int i = 0; i < viewCount; ++i)
+                {
+                    XRState::XRView *xrView = xrState->getView(i);
+                    unsigned int viewType = xrView->getViewType();
+                    if (viewType & View::SubView::SUBVIEW_LEFT_RIGHT_BITS)
+                    {
+                        int parent = xrView->getParentViewIndex();
+                        unsigned int column = (viewType & View::SubView::SUBVIEW_RIGHT_BIT) ? xScale : 0;
+                        if (parent < 0)
+                        {
+                            setupQuad(i, column * 0.5f, width);
+                            incompleteMask &= ~(1u << column);
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        // Fall-through
     case MirrorSettings::MIRROR_AUTOMATIC:
         // Fall-through: Default to MIRROR_SINGLE
     case MirrorSettings::MIRROR_SINGLE:
         {
             int viewIndex = mirrorSettings->getMirrorViewIndex();
-            if (viewIndex < 0)
+            if (viewIndex < 0 || viewIndex >= (int)viewCount)
                 viewIndex = 0;
             setupQuad(viewIndex, 0.0f, 1.0f);
+            incompleteMask &= ~0x1;
         }
         break;
-    case MirrorSettings::MIRROR_LEFT_RIGHT:
-        for (unsigned int viewIndex = 0; viewIndex < 2; ++viewIndex)
-            setupQuad(viewIndex, 0.5f * viewIndex, 0.5f);
-        break;
     }
+
+    // Mirror incomplete? Clear the viewport
+    if (incompleteMask)
+        _camera->setClearMask(GL_COLOR_BUFFER_BIT);
 }
 
 namespace {
