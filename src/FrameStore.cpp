@@ -97,13 +97,12 @@ bool FrameStore::killFramesBefore(FrameStore::Stamp stamp)
     return ret;
 }
 
-unsigned int FrameStore::countFrames() const
+void FrameStore::killFrames()
 {
-    unsigned int ret = 0;
+    OpenThreads::ScopedLock<OpenThreads::Mutex> lock(_mutex);
+
     for (unsigned int i = 0; i < maxFrames; ++i)
-        if (_store[i].valid())
-            ++ret;
-    return ret;
+        _store[i] = nullptr;
 }
 
 int FrameStore::lookupFrame(FrameStore::Stamp stamp) const

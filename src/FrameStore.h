@@ -55,8 +55,8 @@ class FrameStore
          */
         bool killFramesBefore(Stamp stamp);
 
-        /// Count the number of frames.
-        unsigned int countFrames() const;
+        /// Kill (without ending) all frames.
+        void killFrames();
 
     protected:
 

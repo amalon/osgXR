@@ -1237,13 +1237,14 @@ XRState::DownResult XRState::downSession()
         return DOWN_SOON;
     }
 
-    // no frames should be in progress
-    assert(!_frames.countFrames());
-
     // Stop threading to prevent the GL context being bound in another thread
     // during certain OpenXR calls (session & swapchain destruction).
     if (_viewer.valid())
         _viewer->stopThreading();
+
+    // Cancel any frames still in progress. They will have been abandoned when
+    // threading was stopped.
+    _frames.killFrames();
 
     // Ensure the GL context is active for destruction of FBOs in XRFramebuffer
     if (_wasThreading)
