@@ -80,8 +80,13 @@ void Quirks::probe(Instance *instance)
         // SteamVR treats OpenGL subimages with the Y coordinates flipped (+Y
         // down) and the top-left at the origin, instead of the correct +Y up
         // and bottom-left origin for OpenGL.
+        // This affects Linux PCVR, but stereo views have matching resolution
+        // and we don't tile vertically so its mostly harmless.
+        // SteamVR doesn't support quad views (which have different
+        // resolutions), but an API layer may add support and interpret the
+        // subimage correctly, so its best to leave the quirk off.
         QUIRK(QUIRK_SUBIMAGE_FLIP_Y,
-              USING_X11,
+              false,
               MATCH_STEAMVR, MIN_XR_VERSION, MAX_XR_VERSION,
               " (https://steamcommunity.com/app/250820/discussions/3/4343239199138604289/)"),
 
