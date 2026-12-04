@@ -1,3 +1,9 @@
+Version 0.5.9
+-------------
+
+Build system:
+ * CMake: Fix shader wrapping
+
 Version 0.5.8
 -------------
 
