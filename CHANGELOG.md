@@ -1,3 +1,62 @@
+Version 0.5.8
+-------------
+
+Highlights:
+ * Add XR\_VARJO\_quad\_views support (only with OVR\_MULTIVIEW VR mode)
+   * See also [my port of Quad-Views-Foveated OpenXR API layer](https://github.com/amalon/Quad-Views-Foveated)
+ * Add XR\_VARJO\_foveated\_rendering support
+
+Quad views:
+ * QUAD view configuration is allowed / preferred using Settings
+ * Inset views are drawn as overlays in Mirror
+ * View::SubView exposes view types (left, right, inset) and inset parent
+ * QUAD views are likely to have different resolutions (which is unlikely with
+   STEREO views), resulting in uninitialized pixels around the viewport of lower
+   resolution views. Care may be needed during rendering to avoid bleeding into
+   the viewports.
+ * Screen-space shader effects such as bloom and ambient occlusion may need
+   special inset handling to avoid a discontinuity between inset and stereo
+   views
+
+Foveated rendering:
+ * Alternate foveated view resolutions are read from the runtime, switching on
+   the fly as suggested by the runtime (and depending on the chosen foveation
+   mode in Settings)
+ * View::SubView::getViewport() may change between frames
+
+New/expanded APIs (source compatible, overall binary incompatible):
+ * Settings: Add view configuration allow and prefer masks, with associated
+   accessors. MONO, STEREO, and QUAD are supported, but QUAD must be explicitly
+   allowed to be used.
+ * Settings: Add foveation mode with associated accessors
+ * Manager: Add getViewConfigurations(), supportsFoveatedRendering()
+ * View::SubView: Add getViewType(), getParentSubView() for inset views
+
+Example shaders:
+ * mvr.vert: Correct stale comment
+
+Runtime fixes:
+ * Downgrade "OpenXR frame not waited for" warning
+ * Kill discarded frames on xrBeginFrame
+ * Kill any leftover frames when taking down session
+
+Quirks:
+ * Quirks: Disable QUIRK\_SUBIMAGE\_FLIP\_Y by default
+ * Quirks: Clarify GL vs GLX contexts
+   * Renamed QUIRK\_GL\_CONTEXT\_IGNORED -> QUIRK\_GLX\_CONTEXT\_IGNORED
+   * Renamed QUIRK\_GL\_CONTEXT\_CHANGED -> QUIRK\_GLX\_CONTEXT\_CHANGED
+   * Renamed QUIRK\_GL\_CONTEXT\_CLEARED -> QUIRK\_GLX\_CONTEXT\_CLEARED
+
+Build system:
+ * Mirror: Move shaders into separate files and validate them
+
+Behind the scenes:
+ * Use non-static data member initialization
+ * XRState: Drop _compositionLayersUpdated
+ * XRState: Drop unused XRView::valid()
+ * XRState: Drop some commented out code
+ * Settings: Fix typos / grammar
+
 Version 0.5.7
 -------------
 
