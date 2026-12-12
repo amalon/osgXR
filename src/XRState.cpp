@@ -1081,6 +1081,7 @@ XRState::UpResult XRState::upSystem()
 
 XRState::DownResult XRState::downSystem()
 {
+    _chosenViewConfig = nullptr;
     _system = nullptr;
     _instance->invalidateSystem(_formFactor);
     return DOWN_SUCCESS;
