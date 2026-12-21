@@ -24,6 +24,10 @@
 #include <GL/glx.h>
 #endif // OSGXR_USE_X11
 
+#ifdef OSGXR_USE_WIN32
+#include <osgViewer/api/Win32/GraphicsWindowWin32>
+#endif // OSGXR_USE_WIN32
+
 using namespace osgXR::OpenXR;
 
 Session::Session(System *system,
@@ -440,10 +444,14 @@ osg::ref_ptr<osg::Geometry> Session::getVisibilityMask(uint32_t viewIndex,
 
 bool Session::checkCurrent() const
 {
-#ifdef OSGXR_USE_X11
+#if defined(OSGXR_USE_X11)
     // Ugly X11 specific hack
     const auto *window = dynamic_cast<const osgViewer::GraphicsWindowX11*>(_window.get());
     return glXGetCurrentContext() == window->getContext();
+#elif defined(OSGXR_USE_WIN32)
+    // Ugly Win32 specific hack
+    const auto *window = dynamic_cast<const osgViewer::GraphicsWindowWin32*>(_window.get());
+    return wglGetCurrentContext() == window->getWGLContext();
 #else
     return true;
 #endif
@@ -451,14 +459,14 @@ bool Session::checkCurrent() const
 
 void Session::makeCurrent() const
 {
-#ifdef OSGXR_USE_X11
+#if defined(OSGXR_USE_X11) || defined(OSGXR_USE_WIN32)
     _window->makeCurrentImplementation();
 #endif
 }
 
 void Session::releaseContext() const
 {
-#ifdef OSGXR_USE_X11
+#if defined(OSGXR_USE_X11) || defined(OSGXR_USE_WIN32)
     _window->releaseContextImplementation();
 #endif
 }
