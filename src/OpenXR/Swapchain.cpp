@@ -33,6 +33,7 @@ Swapchain::Swapchain(osg::ref_ptr<Session> session,
     createInfo.arraySize = _arraySize;
     createInfo.mipCount = 1;
 
+    auto verifyData = _session->startVerifyContext();
     bool switchContext = _session->shouldSwitchContext();
     auto restoreAction = _session->getRestoreAction();
     if (switchContext)
@@ -46,6 +47,7 @@ Swapchain::Swapchain(osg::ref_ptr<Session> session,
         _session->makeCurrent();
     else if (switchContext || restoreAction == Session::CONTEXT_RELEASE)
         _session->releaseContext();
+    _session->endVerifyContext("xrCreateSwapchain", verifyData);
 }
 
 Swapchain::~Swapchain()
@@ -53,8 +55,10 @@ Swapchain::~Swapchain()
     if (_session->valid() && valid())
     {
         // GL context must not be bound in another thread
+        auto verifyData = _session->startVerifyContext();
         check(xrDestroySwapchain(_swapchain),
               "destroy OpenXR swapchain");
+        _session->endVerifyContext("xrDestroySwapchain", verifyData);
     }
 }
 
@@ -65,6 +69,7 @@ const Swapchain::ImageTextures &Swapchain::getImageTextures() const
         // Enumerate the images
         uint32_t imageCount;
         // GL context must not be bound in another thread
+        auto verifyData = _session->startVerifyContext();
         if (check(xrEnumerateSwapchainImages(_swapchain, 0, &imageCount, nullptr),
                   "count OpenXR swapchain images"))
         {
@@ -80,6 +85,7 @@ const Swapchain::ImageTextures &Swapchain::getImageTextures() const
                 }
             }
         }
+        _session->endVerifyContext("xrEnumerateSwapchainImages", verifyData);
 
         _readImageTextures = true;
     }
@@ -132,22 +138,22 @@ int Swapchain::acquireImage() const
 {
     // Acquire a swapchain image
     uint32_t imageIndex;
+    int ret = -1;
 
-    bool restoreContext = _session->shouldRestoreContext();
     // GL context must not be bound in another thread
+    auto verifyData = _session->startVerifyContext();
+    bool restoreContext = _session->shouldRestoreContext();
     if (check(xrAcquireSwapchainImage(_swapchain, nullptr, &imageIndex),
               "acquire swapchain image"))
     {
-        if (restoreContext)
-            _session->makeCurrent();
-
-        return imageIndex;
+        ret = imageIndex;
     }
 
     if (restoreContext)
         _session->makeCurrent();
+    _session->endVerifyContext("xrAcquireSwapchainImage", verifyData);
 
-    return -1;
+    return ret;
 }
 
 bool Swapchain::waitImage(XrDuration timeoutNs) const
@@ -156,13 +162,15 @@ bool Swapchain::waitImage(XrDuration timeoutNs) const
     XrSwapchainImageWaitInfo waitInfo{ XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO };
     waitInfo.timeout = timeoutNs; // 100ms
 
-    bool restoreContext = _session->shouldRestoreContext();
     // GL context must not be bound in another thread
+    auto verifyData = _session->startVerifyContext();
+    bool restoreContext = _session->shouldRestoreContext();
     bool ret = check(xrWaitSwapchainImage(_swapchain, &waitInfo),
                      "wait for swapchain image");
 
     if (restoreContext)
         _session->makeCurrent();
+    _session->endVerifyContext("xrWaitSwapchainImage", verifyData);
 
     return ret;
 }
@@ -170,12 +178,14 @@ bool Swapchain::waitImage(XrDuration timeoutNs) const
 void Swapchain::releaseImage() const
 {
     // Release the swapchain image
-    bool restoreContext = _session->shouldRestoreContext();
     // GL context must not be bound in another thread
+    auto verifyData = _session->startVerifyContext();
+    bool restoreContext = _session->shouldRestoreContext();
     if (check(xrReleaseSwapchainImage(_swapchain, nullptr),
               "release OpenXR swapchain image"))
         _released = true;
 
     if (restoreContext)
         _session->makeCurrent();
+    _session->endVerifyContext("xrReleaseSwapchainImage", verifyData);
 }

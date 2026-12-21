@@ -68,6 +68,24 @@ void Quirks::probe(Instance *instance)
               MATCH_STEAMVR, XR_MAKE_VERSION(0, 1, 0), XR_MAKE_VERSION(0, 1, 0),
               " (https://github.com/ValveSoftware/SteamVR-for-Linux/issues/421)"),
 
+        // Used to verify that the OpenXR functions for which the OpenGL context
+        // must not be current on another thread do not leave the context
+        // current if it is cleared before the call.
+        QUIRK(QUIRK_GL_CONTEXT_VERIFY_CLEAR,
+              false, "", MIN_XR_VERSION, MIN_XR_VERSION, ""),
+
+        // Used to verify that the OpenXR functions for which the OpenGL context
+        // must not be current on another thread do not clear the context if it
+        // is current before the call.
+        QUIRK(QUIRK_GL_CONTEXT_VERIFY_CURRENT,
+              false, "", MIN_XR_VERSION, MIN_XR_VERSION, ""),
+
+        // Used to verify that the OpenXR functions for which the OpenGL context
+        // must not be current on another thread do not change whether the
+        // context is current.
+        QUIRK(QUIRK_GL_CONTEXT_VERIFY_PASSIVE,
+              false, "", MIN_XR_VERSION, MIN_XR_VERSION, ""),
+
         // Since SteamVR 1.15.x and until around SteamVR 2.11.2 apps hang during
         // xrDestroyInstance. Until 1.26.2 the SteamVR runtimeVersion was
         // unfortunately fairly useless (always reporting 0.1.0), so quirk is

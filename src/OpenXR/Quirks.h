@@ -43,6 +43,46 @@ typedef enum Quirk {
     QUIRK_GLX_CONTEXT_CLEARED,
 
     /**
+     * This quirk verifies that OpenXR functions do not leave the GL context
+     * current if it is cleared before the call.
+     * This affects functions for which the OpenGL context must not be current
+     * on another thread (as listed in the XR_KHR_opengl_enable specification at
+     * https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html#khr_opengl_enable-threading).
+     *
+     * This wraps other context related quirks, so you may wish to disable those
+     * quirks when using this.
+     */
+    QUIRK_GL_CONTEXT_VERIFY_CLEAR,
+
+    /**
+     * This quirk verifies that OpenXR functions do not clear the GL context
+     * if it is current before the call.
+     * This affects functions for which the OpenGL context must not be current
+     * on another thread (as listed in the XR_KHR_opengl_enable specification at
+     * https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html#khr_opengl_enable-threading).
+     *
+     * This quirk will not do anything if QUIRK_GL_CONTEXT_VERIFY_CLEAR is
+     * enabled.
+     */
+    QUIRK_GL_CONTEXT_VERIFY_CURRENT,
+
+    /**
+     * This quirk verifies that OpenXR functions do not change whether the GL
+     * context is current, without explicitly clearing or making current before
+     * calls.
+     * This affects functions for which the OpenGL context must not be current
+     * on another thread (as listed in the XR_KHR_opengl_enable specification at
+     * https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html#khr_opengl_enable-threading).
+     *
+     * This wraps other context related quirks, so you may wish to disable those
+     * quirks when using this.
+     *
+     * This quirk will not do anything if QUIRK_GL_CONTEXT_VERIFY_CLEAR or
+     * QUIRK_GL_CONTEXT_VERIFY_CURRENT are enabled.
+     */
+    QUIRK_GL_CONTEXT_VERIFY_PASSIVE,
+
+    /**
      * This quirk indicates that osgXR should avoid destroying the XR instance
      * to avoid hangs.
      */

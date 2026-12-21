@@ -57,6 +57,7 @@ Session::Session(System *system,
     createInfo.next = graphicsBinding->getXrGraphicsBinding();
 
     // GL context must not be bound in another thread
+    auto verifyData = startVerifyContext();
     bool switchContext = shouldSwitchContext();
     if (switchContext)
         makeCurrent();
@@ -67,6 +68,7 @@ Session::Session(System *system,
     }
     if (switchContext)
         releaseContext();
+    endVerifyContext("xrCreateSession", verifyData);
 }
 
 Session::~Session()
@@ -80,8 +82,10 @@ void Session::releaseGLObjects(osg::State *state)
     {
         _instance->unregisterSession(this);
         // GL context must not be bound in another thread
+        auto verifyData = startVerifyContext();
         check(xrDestroySession(_session),
               "destroy OpenXR session");
+        endVerifyContext("xrDestroySession", verifyData);
         _session = XR_NULL_HANDLE;
         _running = false;
     }
@@ -626,7 +630,9 @@ void Session::Frame::addLayer(osg::ref_ptr<CompositionLayer> layer)
 bool Session::Frame::begin(bool *frameDiscarded)
 {
     XrFrameBeginInfo frameBeginInfo{ XR_TYPE_FRAME_BEGIN_INFO };
+    auto verifyData = _session->startVerifyContext();
     XrResult res = xrBeginFrame(_session->getXrSession(), &frameBeginInfo);
+    _session->endVerifyContext("xrBeginFrame", verifyData);
     *frameDiscarded = (res == XR_FRAME_DISCARDED);
     return _begun = check(res, "begin OpenXR frame");
 }
@@ -644,15 +650,16 @@ bool Session::Frame::end()
     frameEndInfo.layerCount = layers.size();
     frameEndInfo.layers = layers.data();
 
+    auto verifyData = _session->startVerifyContext();
     bool restoreContext = _session->shouldRestoreContext();
     bool ret = check(xrEndFrame(_session->getXrSession(), &frameEndInfo),
                      "end OpenXR frame");
+    if (restoreContext)
+        _session->makeCurrent();
+    _session->endVerifyContext("xrEndFrame", verifyData);
 
     // Let session know the frame is done
     _session->onEndFrame(this);
-
-    if (restoreContext)
-        _session->makeCurrent();
 
     return ret;
 }

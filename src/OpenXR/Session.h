@@ -283,6 +283,70 @@ class Session : public osg::Referenced
             }
             return CONTEXT_IGNORE;
         }
+        /**
+         * If the quirks are set, verify GL context management.
+         * This should be called before the OpenXR functions listed in the
+         * XR_KHR_opengl_enable spec as requiring the context not to be bound in
+         * another thread.
+         * @return An opaque value to be passed to endVerifyContext().
+         */
+        bool startVerifyContext() const
+        {
+            bool verifyClear = false;
+            bool verifyCurrent = false;
+            if (_instance->getQuirk(QUIRK_GL_CONTEXT_VERIFY_CLEAR))
+                verifyClear = true;
+            else if (_instance->getQuirk(QUIRK_GL_CONTEXT_VERIFY_CURRENT))
+                verifyCurrent = true;
+            else if (!_instance->getQuirk(QUIRK_GL_CONTEXT_VERIFY_PASSIVE))
+                return false;
+
+            bool current = checkCurrent();
+            if (verifyClear)
+                releaseContext();
+            else if (verifyCurrent)
+                makeCurrent();
+            return current;
+        }
+        /**
+         * If the quirks are set, verify GL context management.
+         * This should be called after the OpenXR functions listed in the
+         * XR_KHR_opengl_enable spec as requiring the context not to be bound in
+         * another thread.
+         * @param functionName The name of the OpenXR function called.
+         * @param data The return value from startVerifyContext().
+         */
+        void endVerifyContext(const char *functionName, bool data) const
+        {
+            bool expected;
+            if (_instance->getQuirk(QUIRK_GL_CONTEXT_VERIFY_CLEAR))
+                expected = false;
+            else if (_instance->getQuirk(QUIRK_GL_CONTEXT_VERIFY_CURRENT))
+                expected = true;
+            else if (_instance->getQuirk(QUIRK_GL_CONTEXT_VERIFY_PASSIVE))
+                expected = data;
+            else
+                return;
+
+            // Has the function changed whether the GL context is current?
+            bool current = checkCurrent();
+            if (current != expected)
+            {
+                OSG_WARN << "osgXR: " << functionName << " failed to "
+                         << (expected ? "leave GL context current"
+                                      : "clear GL context")
+                         << std::endl;
+            }
+
+            // Restore previous context state
+            if (current != data)
+            {
+                if (data)
+                    makeCurrent();
+                else
+                    releaseContext();
+            }
+        }
 
 
         bool begin(const System::ViewConfiguration &viewConfiguration);
