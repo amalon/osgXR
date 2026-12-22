@@ -5,6 +5,7 @@
 #define OSGXR_XRFRAMEBUFFER 1
 
 #include <osg/GL>
+#include <osg/Image>
 #include <osg/Referenced>
 
 #include <cstdint>

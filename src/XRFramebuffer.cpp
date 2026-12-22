@@ -8,7 +8,6 @@
 #include "GLDefines.h"
 
 #include <osg/FrameBufferObject>
-#include <osg/Image>
 #include <osg/State>
 #include <osg/Version>
 
