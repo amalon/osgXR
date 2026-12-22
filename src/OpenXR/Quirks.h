@@ -114,6 +114,12 @@ typedef enum Quirk {
      */
     QUIRK_AVOID_SESSION_RELOAD,
 
+    /**
+     * This quirk indicates that the GL_SRGB swapchain format should be avoided
+     * due to breakage.
+     */
+    QUIRK_AVOID_SRGB8,
+
     QUIRK_MAX
 } Quirk;
 

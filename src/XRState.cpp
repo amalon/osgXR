@@ -1829,6 +1829,8 @@ int64_t XRState::chooseRGBAFormat(unsigned int bestRGBBits,
                 thisAlphaBits = 8;
                 goto handleRGBA;
             case GL_SRGB8:
+                if (_instance->getQuirk(OpenXR::QUIRK_AVOID_SRGB8))
+                    break;
                 thisEncoding = Settings::ENCODING_SRGB;
                 goto handleRGBA;
             handleRGBA:

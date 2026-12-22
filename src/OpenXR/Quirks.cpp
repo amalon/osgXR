@@ -12,11 +12,18 @@
 #define USING_X11_GLX 1
 #endif
 
+#ifdef OSGXR_USE_WIN32
+#define USING_WIN32 1
+#endif
+
 #ifndef USING_X11
 #define USING_X11 0
 #endif
 #ifndef USING_X11_GLX
 #define USING_X11_GLX 0
+#endif
+#ifndef USING_WIN32
+#define USING_WIN32 0
 #endif
 
 using namespace osgXR::OpenXR;
@@ -126,6 +133,13 @@ void Quirks::probe(Instance *instance)
               USING_X11, // Windows untested
               MATCH_STEAMVR, XR_MAKE_VERSION(2, 12, 14), XR_MAKE_VERSION(2, 18, 0),
               " (https://steamcommunity.com/app/250820/discussions/8/592937127158819179/)"),
+
+        // SteamVR fails to map GL_SRGB8 to a D3D format on Windows with AMD
+        // GPU, resulting in a black screen.
+        QUIRK(QUIRK_AVOID_SRGB8,
+              USING_WIN32,
+              MATCH_STEAMVR, MIN_XR_VERSION, MAX_XR_VERSION,
+              " (https://steamcommunity.com/app/250820/discussions/3/362140865547807995/)"),
 
 
 #undef QUIRK
