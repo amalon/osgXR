@@ -42,6 +42,10 @@ class OSGXR_EXPORT Mirror : public osg::Referenced
         osg::observer_ptr<osg::Camera> _camera;
 
         MirrorSettings _mirrorSettings;
+
+        // Copying not permitted
+        Mirror(const Mirror &copy) = delete;
+        Mirror &operator =(const Mirror &) = delete;
 };
 
 }

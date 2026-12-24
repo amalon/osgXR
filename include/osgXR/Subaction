@@ -68,6 +68,10 @@ class OSGXR_EXPORT Subaction : public osg::Referenced
     private:
 
         std::shared_ptr<Private> _private;
+
+        // Copying not permitted
+        Subaction(const Subaction &copy) = delete;
+        Subaction &operator =(const Subaction &) = delete;
 };
 
 }

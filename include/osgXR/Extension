@@ -85,6 +85,10 @@ class OSGXR_EXPORT Extension : public osg::Referenced
     private:
 
         std::shared_ptr<Private> _private;
+
+        // Copying not permitted
+        Extension(const Extension &copy) = delete;
+        Extension &operator =(const Extension &) = delete;
 };
 
 }

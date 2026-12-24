@@ -103,7 +103,8 @@ class OSGXR_EXPORT Swapchain : public osg::Referenced
         std::shared_ptr<Private> _private;
 
         // Copying not permitted
-        Swapchain(const Swapchain &copy);
+        Swapchain(const Swapchain &copy) = delete;
+        Swapchain &operator =(const Swapchain &) = delete;
 };
 
 }
