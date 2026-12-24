@@ -108,9 +108,6 @@ class OSGXR_EXPORT Action : public osg::Referenced
     private:
 
         std::unique_ptr<Private> _private;
-
-        // Copying not permitted
-        Action(const Action &copy);
 };
 
 /// An action that can only have boolean values.

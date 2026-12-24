@@ -65,9 +65,6 @@ class OSGXR_EXPORT CompositionLayer : public osg::Referenced
     private:
 
         std::unique_ptr<Private> _private;
-
-        // Copying not permitted
-        CompositionLayer(const CompositionLayer &copy);
 };
 
 }

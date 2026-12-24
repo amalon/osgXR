@@ -89,9 +89,6 @@ class OSGXR_EXPORT InteractionProfile : public osg::Referenced
     private:
 
         std::unique_ptr<Private> _private;
-
-        // Copying not permitted
-        InteractionProfile(const InteractionProfile &copy);
 };
 
 }
